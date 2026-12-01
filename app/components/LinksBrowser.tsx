@@ -175,6 +175,27 @@ function distinctCategories(items: LinkRow[]): string[] {
   return Array.from(categories).sort();
 }
 
+// How well a tag matches what was typed: 0 exact, 1 starts with it, 2 a word in it starts with it,
+// 3 contains it somewhere, -1 no match. Both sides already lowercased.
+function tagMatchRank(tag: string, query: string): number {
+  if (tag === query) return 0;
+  if (tag.startsWith(query)) return 1;
+  if (tag.split(/[\s\-_/.]+/).some((word) => word.startsWith(query))) return 2;
+  return tag.includes(query) ? 3 : -1;
+}
+
+// The tags that match the typed text, best match first; equally good matches keep their
+// most-used-first order. Without typed text, all tags in that order.
+function matchTags(tags: string[], typed: string): string[] {
+  const query = typed.trim().toLocaleLowerCase('nl');
+  if (!query) return tags;
+  return tags
+    .map((tag) => ({ tag, rank: tagMatchRank(tag.toLocaleLowerCase('nl'), query) }))
+    .filter((item) => item.rank >= 0)
+    .sort((a, b) => a.rank - b.rank)
+    .map((item) => item.tag);
+}
+
 // A tap outside an open menu only closes the menu: the click that follows it (which would open the
 // card underneath, or follow a link) is swallowed. Cleared after a moment in case no click comes.
 function swallowNextClick() {
@@ -1041,8 +1062,19 @@ export default function LinksBrowser({ initialLinks }: { initialLinks: LinkRow[]
   }
   const groups = groupByDate(links);
   const suggestedTags = tagsLink
-    ? allTags.filter((t) => !tagsLink.tags?.some((own) => own.toLocaleLowerCase('nl') === t.toLocaleLowerCase('nl')))
+    ? matchTags(
+        allTags.filter((t) => !tagsLink.tags?.some((own) => own.toLocaleLowerCase('nl') === t.toLocaleLowerCase('nl'))),
+        tagDraft,
+      )
     : [];
+  // While typing, the best match is highlighted and Enter picks it. A typed name that isn't exactly
+  // an existing tag can still be added as a new tag via its own chip.
+  const typedTag = tagDraft.trim();
+  const bestTag = typedTag ? suggestedTags[0] : undefined;
+  const typedIsExisting = Boolean(
+    typedTag &&
+      [...allTags, ...(tagsLink?.tags ?? [])].some((t) => t.toLocaleLowerCase('nl') === typedTag.toLocaleLowerCase('nl')),
+  );
 
   return (
     <main ref={pageRef} className={styles.page} data-compact={compact} data-header-level={headerLevel} data-reader-open={readerOpen || readerShown}>
@@ -1728,7 +1760,7 @@ export default function LinksBrowser({ initialLinks }: { initialLinks: LinkRow[]
                   className={styles.pickerForm}
                   onSubmit={(event) => {
                     event.preventDefault();
-                    addTag(tagsLink, tagDraft);
+                    addTag(tagsLink, bestTag ?? tagDraft);
                   }}
                 >
                   <input
@@ -1765,17 +1797,33 @@ export default function LinksBrowser({ initialLinks }: { initialLinks: LinkRow[]
                     </ul>
                   </section>
                 )}
-                {suggestedTags.length > 0 && (
+                {(suggestedTags.length > 0 || (typedTag && !typedIsExisting)) && (
                   <section>
-                    <h3 className={styles.pickerLabel}>Eerder gebruikt</h3>
+                    <h3 className={styles.pickerLabel}>{typedTag ? 'Kies een tag' : 'Eerder gebruikt'}</h3>
                     <ul className={styles.chipList}>
                       {suggestedTags.map((t) => (
                         <li key={t}>
-                          <button className={styles.pickChip} disabled={savingTags} onClick={() => addTag(tagsLink, t)}>
+                          <button
+                            className={`${styles.pickChip} ${t === bestTag ? styles.pickChipBest : ''}`}
+                            disabled={savingTags}
+                            onClick={() => addTag(tagsLink, t)}
+                          >
                             {t}
                           </button>
                         </li>
                       ))}
+                      {typedTag && !typedIsExisting && suggestedTags.length > 0 && (
+                        <li>
+                          <button
+                            className={`${styles.pickChip} ${styles.pickChipNew}`}
+                            aria-label={`Nieuwe tag ${typedTag} toevoegen`}
+                            disabled={savingTags}
+                            onClick={() => addTag(tagsLink, typedTag)}
+                          >
+                            + {typedTag}
+                          </button>
+                        </li>
+                      )}
                     </ul>
                   </section>
                 )}
