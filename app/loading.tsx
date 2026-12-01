@@ -15,18 +15,23 @@ export default function Loading() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/instavol-logo-dark.svg" alt="" className="on-dark" style={{ display: 'block', height: 34 }} />
       <div style={{ height: 36, borderRadius: 10, background: 'var(--fill)', margin: '14px 0 20px' }} />
-      {[0, 1, 2, 3].map((i) => (
-        <div
-          key={i}
-          style={{
-            height: 104,
-            borderRadius: 16,
-            background: 'var(--surface)',
-            boxShadow: 'var(--card-shadow)',
-            marginBottom: 12,
-          }}
-        />
-      ))}
+      <style>{`
+        @keyframes instavol-spin { to { transform: rotate(360deg); } }
+        @keyframes instavol-fade-in { from { opacity: 0; } to { opacity: 1; } }
+      `}</style>
+      {/* A small spinner that only fades in after a moment, so a quick load shows no flash. */}
+      <div
+        style={{
+          width: 22,
+          height: 22,
+          margin: '48px auto 0',
+          borderRadius: '50%',
+          border: '2px solid var(--fill)',
+          borderTopColor: 'var(--text-tertiary)',
+          opacity: 0,
+          animation: 'instavol-spin 0.8s linear infinite, instavol-fade-in 300ms ease-out 200ms forwards',
+        }}
+      />
     </div>
   );
 }
