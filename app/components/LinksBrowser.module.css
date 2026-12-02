@@ -870,38 +870,80 @@
   box-shadow: inset 0 0 0 1px var(--separator);
 }
 
-/* Tag sheet: fills the space above the keyboard (the backdrop follows the visible viewport).
-   The text field stays put at the top; only the tags below it scroll, and they are compact
-   so as many as possible fit on screen while typing. */
+/* Tag sheet: a tall sheet over the whole visible screen (the backdrop follows the visible
+   viewport, so it ends at the keyboard). Title + done button on top, the article's tags
+   below that, the other tags as compact chips in the middle, the search field at the bottom,
+   right on top of the keyboard. */
+.tagBackdrop {
+  align-items: stretch;
+  padding: calc(env(safe-area-inset-top) + 10px) 0 0;
+}
+
 .tagSheet {
-  max-height: min(100%, 85dvh);
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface);
+  border-radius: 24px 24px 0 0;
+  overflow: hidden;
+  animation: slideUp 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.tagSheetGroup {
-  flex: 0 1 auto;
-  min-height: 0;
+.tagSheet[data-keyboard='open'] {
+  padding-bottom: 0;
 }
 
-.tagSheetGroup .sheetHeader {
+.tagSheetHeader {
   flex-shrink: 0;
-  padding: 10px 16px 8px;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 10px;
 }
 
-.tagSheetForm {
+.tagSheetTitle {
+  grid-column: 2;
+  text-align: center;
+  font-size: calc(17rem / 17);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.tagSheetDone {
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: #ffffff;
+  background: var(--accent);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 120ms;
+}
+
+.tagSheetDone:active {
+  transform: scale(0.92);
+}
+
+/* The article's own tags: a few rows at most, then they scroll. */
+.tagSheetCurrent {
   flex-shrink: 0;
-  padding: 10px 12px;
+  max-height: 104px;
+  overflow-y: auto;
+  padding: 0 16px 12px;
   border-bottom: 0.5px solid var(--separator);
 }
 
-.tagSheetForm .pickerInput,
-.tagSheetForm .pickerSave {
-  height: 40px;
-}
-
 .tagSheetList {
+  flex: 1 1 auto;
   min-height: 0;
-  gap: 12px;
-  padding: 10px 12px 12px;
+  padding: 12px 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -912,19 +954,73 @@
   font-size: calc(11rem / 17);
 }
 
-.tagSheetList .chipList {
+.tagSheet .chipList {
   gap: 6px;
 }
 
-.tagSheetList .pickChip {
+.tagSheet .pickChip {
   height: 30px;
   padding: 0 11px;
   font-size: calc(14rem / 17);
 }
 
-.tagSheet .sheetCancel {
+.tagSheetSearch {
   flex-shrink: 0;
-  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 0.5px solid var(--separator);
+}
+
+.tagSheetField {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  color: var(--text-secondary);
+  background: var(--fill);
+  border-radius: 999px;
+}
+
+.tagSheetField:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.tagSheetInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font: inherit;
+  font-size: max(16px, 1rem);
+  color: var(--text);
+  background: transparent;
+  border: none;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.tagSheetClear {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text);
+  background: var(--fill);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tagSheetClear:active {
+  transform: scale(0.92);
 }
 
 .tagEditorList {
@@ -1235,6 +1331,7 @@
 
   .sheetBackdrop,
   .sheet,
+  .tagSheet,
   .popover,
   .dialog {
     animation: none;

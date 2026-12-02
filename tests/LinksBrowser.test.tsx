@@ -926,7 +926,7 @@ describe('tags', () => {
     render(<LinksBrowser initialLinks={fixture} />);
 
     await chooseAction('Tags toevoegen', moreButton(0));
-    const sheet = screen.getByRole('dialog', { name: 'Tags' });
+    const sheet = screen.getByRole('dialog', { name: 'Tags toevoegen' });
     await userEvent.type(within(sheet).getByRole('textbox', { name: 'Nieuwe tag' }), 'weekend{Enter}');
 
     expect(fetchMock).toHaveBeenCalledWith('/api/links/1', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ tags: ['weekend'] }) }));
@@ -945,7 +945,7 @@ describe('tags', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: async () => ({ tags: [] }) }));
     render(<LinksBrowser initialLinks={[{ ...fixture[0], tags: ['weekend'] }, fixture[1]]} />);
     await userEvent.click(screen.getAllByRole('button', { name: 'Tags toevoegen' })[0]);
-    expect(screen.getByRole('dialog', { name: 'Tags' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Tags toevoegen' })).toBeInTheDocument();
   });
 
   test('a card without tags also shows the "+"', async () => {
@@ -953,7 +953,7 @@ describe('tags', () => {
     render(<LinksBrowser initialLinks={fixture} />);
     expect(screen.getAllByRole('button', { name: 'Tags toevoegen' })).toHaveLength(fixture.length);
     await userEvent.click(screen.getAllByRole('button', { name: 'Tags toevoegen' })[0]);
-    expect(screen.getByRole('dialog', { name: 'Tags' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Tags toevoegen' })).toBeInTheDocument();
   });
 
   test('tapping a tag on a card filters on it, and tapping the filter stops it', async () => {
