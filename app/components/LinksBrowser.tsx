@@ -1815,7 +1815,7 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
       {tagsLink && (
         <div
           className={`${styles.sheetBackdrop} ${styles.tagBackdrop}`}
-          style={tagsViewport ? { top: tagsViewport.top, bottom: 'auto', height: tagsViewport.height } : undefined}
+          style={tagsViewport ? { top: 0, bottom: 'auto', height: tagsViewport.height } : undefined}
           onClick={() => setTagsLink(null)}
         >
           <div
