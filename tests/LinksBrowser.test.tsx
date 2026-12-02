@@ -926,7 +926,7 @@ describe('tags', () => {
     render(<LinksBrowser initialLinks={fixture} />);
 
     await chooseAction('Tags toevoegen', moreButton(0));
-    const sheet = screen.getByRole('dialog', { name: 'Tags toevoegen' });
+    const sheet = screen.getByRole('region', { name: 'Tags' });
     await userEvent.type(within(sheet).getByRole('textbox', { name: 'Nieuwe tag' }), 'weekend{Enter}');
 
     expect(fetchMock).toHaveBeenCalledWith('/api/links/1', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ tags: ['weekend'] }) }));
@@ -941,11 +941,49 @@ describe('tags', () => {
     expect(within(tagList).getByRole('button', { name: 'koken' })).toBeInTheDocument();
   });
 
+  test('the browser back button closes the tag page without leaving Instavol', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: async () => ({ tags: [] }) }));
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const push = vi.spyOn(window.history, 'pushState');
+    render(<LinksBrowser initialLinks={fixture} />);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Tags toevoegen' })[0]);
+    expect(push).toHaveBeenLastCalledWith({ instavol: 'tags' }, '');
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+    });
+    expect(screen.queryByRole('region', { name: 'Tags' })).not.toBeInTheDocument();
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  test('tags opened from the reader return to the reader, not to the overview', async () => {
+    const article = { ...fixture[0], readingMinutes: 2 };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => Promise.resolve({ ok: true, json: async () => (url === '/api/tags' ? { tags: [] } : { html: '<p>Tekst</p>' }) })),
+    );
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    render(<LinksBrowser initialLinks={[article]} />);
+    await userEvent.click(screen.getByRole('link', { name: article.title! }));
+    const reader = screen.getByRole('dialog', { name: article.title! });
+    await chooseAction('Tags toevoegen', within(reader).getByRole('button', { name: 'Meer' }));
+    expect(screen.getByRole('region', { name: 'Tags' })).toBeInTheDocument();
+
+    // Klaar removes the tag page's history entry; going back lands on the reader's entry.
+    await userEvent.click(screen.getByRole('button', { name: 'Klaar' }));
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { instavol: 'reader' } }));
+    });
+    expect(screen.queryByRole('region', { name: 'Tags' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: article.title! })).toBeInTheDocument();
+  });
+
   test('the "+" after the tags on a card opens the tag editor', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: async () => ({ tags: [] }) }));
     render(<LinksBrowser initialLinks={[{ ...fixture[0], tags: ['weekend'] }, fixture[1]]} />);
     await userEvent.click(screen.getAllByRole('button', { name: 'Tags toevoegen' })[0]);
-    expect(screen.getByRole('dialog', { name: 'Tags toevoegen' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Tags' })).toBeInTheDocument();
   });
 
   test('a card without tags also shows the "+"', async () => {
@@ -953,7 +991,7 @@ describe('tags', () => {
     render(<LinksBrowser initialLinks={fixture} />);
     expect(screen.getAllByRole('button', { name: 'Tags toevoegen' })).toHaveLength(fixture.length);
     await userEvent.click(screen.getAllByRole('button', { name: 'Tags toevoegen' })[0]);
-    expect(screen.getByRole('dialog', { name: 'Tags toevoegen' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Tags' })).toBeInTheDocument();
   });
 
   test('tapping a tag on a card filters on it, and tapping the filter stops it', async () => {

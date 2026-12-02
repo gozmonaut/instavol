@@ -11,7 +11,6 @@ import { parseShareUrl } from '@/lib/shareUrl';
 import NoteLinkText from './NoteLinkText';
 import Reader from './Reader';
 import ShareTokenSheet from './ShareTokenSheet';
-import { useVisibleViewport } from './useVisibleViewport';
 import styles from './LinksBrowser.module.css';
 import readerStyles from './Reader.module.css';
 
@@ -340,9 +339,9 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
   const itemMenuRef = useRef<HTMLDivElement>(null);
   const closeItemMenu = useCallback(() => setMenuLink(null), []);
   const [tagsLink, setTagsLink] = useState<LinkRow | null>(null);
-  // Keeps the tag sheet above the iPhone keyboard while typing a tag.
-  const tagsViewport = useVisibleViewport(tagsLink !== null);
   const tagInputRef = useRef<HTMLInputElement>(null);
+  // Where the overview was scrolled to when the tag page opened, to go back there afterwards.
+  const tagsReturnY = useRef(0);
   const [editingNote, setEditingNote] = useState<LinkRow | null>(null);
   const [noteEditDraft, setNoteEditDraft] = useState('');
   const [nameEditDraft, setNameEditDraft] = useState('');
@@ -425,9 +424,11 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
   // (back arrow, swipe, filter) removes that entry again.
   useEffect(() => {
     if (!readerOpen) return;
-    window.history.pushState(null, '');
+    window.history.pushState({ instavol: 'reader' }, '');
     let closedByBrowser = false;
-    function onPopState() {
+    function onPopState(event: PopStateEvent) {
+      // Back from the tag page (opened from the reader) lands on the reader's own entry: stay open.
+      if (event.state?.instavol === 'reader') return;
       closedByBrowser = true;
       setReaderLink(null);
     }
@@ -437,6 +438,38 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
       if (!closedByBrowser) window.history.back();
     };
   }, [readerOpen]);
+  // The tag page replaces the overview (and the reader) while it is open: it starts at the top,
+  // and closing it puts the overview back where it was.
+  const tagsOpen = tagsLink !== null;
+  useLayoutEffect(() => {
+    if (!tagsOpen) return;
+    if (window.scrollY !== 0) window.scrollTo(0, 0);
+    return () => {
+      const y = tagsReturnY.current;
+      if (y > 0) window.scrollTo(0, y);
+    };
+  }, [tagsOpen]);
+
+  // Like the reader, the tag page gets its own history entry: back (button or swipe) closes it.
+  useEffect(() => {
+    if (!tagsOpen) return;
+    window.history.pushState({ instavol: 'tags' }, '');
+    let closedByBrowser = false;
+    function onPopState() {
+      closedByBrowser = true;
+      setTagsLink(null);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setTagsLink(null);
+    }
+    window.addEventListener('popstate', onPopState);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      document.removeEventListener('keydown', onKeyDown);
+      if (!closedByBrowser) window.history.back();
+    };
+  }, [tagsOpen]);
   const topSentinel = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -549,7 +582,7 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
     }
 
     function onTouchStart(event: TouchEvent) {
-      const inSheet = event.target instanceof Element && event.target.closest(`.${styles.sheetBackdrop}, .${styles.popover}, [data-reader]`);
+      const inSheet = event.target instanceof Element && event.target.closest(`.${styles.sheetBackdrop}, .${styles.popover}, [data-reader], [data-tags-page]`);
       if (window.scrollY > 0 || event.touches.length !== 1 || inSheet) return;
       startY = event.touches[0].clientY;
       distance = 0;
@@ -820,6 +853,7 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
   }
 
   function openTags(link: LinkRow) {
+    tagsReturnY.current = window.scrollY;
     setTagsLink(link);
     setTagDraft('');
     // The filtered list may not contain every tag, so ask the server for all of them.
@@ -1146,7 +1180,112 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
   );
 
   return (
-    <main ref={pageRef} className={styles.page} data-compact={compact} data-header-level={headerLevel} data-reader-open={readerOpen || readerShown}>
+    <main ref={pageRef} className={styles.page} data-compact={compact} data-header-level={headerLevel} data-reader-open={readerOpen || readerShown} data-tags-open={tagsOpen}>
+      {tagsLink && (
+        <section className={styles.tagPage} aria-labelledby="tags-title" data-tags-page>
+          <div className={styles.tagPageBar}>
+            <div className={styles.tagPageTop}>
+              <h2 id="tags-title" className={styles.tagPageTitle}>
+                Tags
+              </h2>
+              <button className={styles.tagPageDone} onClick={() => setTagsLink(null)}>
+                Klaar
+              </button>
+            </div>
+            <form
+              className={styles.tagField}
+              onSubmit={(event) => {
+                event.preventDefault();
+                addTag(tagsLink, bestTag ?? tagDraft);
+              }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+              </svg>
+              <input
+                ref={tagInputRef}
+                className={styles.tagInput}
+                aria-label="Nieuwe tag"
+                placeholder="Zoek of maak een tag"
+                enterKeyHint="done"
+                autoCapitalize="none"
+                autoComplete="off"
+                maxLength={40}
+                value={tagDraft}
+                onChange={(event) => setTagDraft(event.target.value)}
+              />
+              {tagDraft && (
+                <button
+                  type="button"
+                  className={styles.tagClear}
+                  aria-label="Tekst wissen"
+                  onPointerDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    setTagDraft('');
+                    tagInputRef.current?.focus();
+                  }}
+                >
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              )}
+            </form>
+          </div>
+          <p className={styles.tagPageItem}>{itemName(tagsLink)}</p>
+          {tagsLink.tags?.length > 0 && (
+            <section className={styles.tagPageSection}>
+              <h3 className={styles.pickerLabel}>Op dit artikel</h3>
+              <ul className={styles.chipList} aria-label="Huidige tags">
+                {tagsLink.tags.map((t) => (
+                  <li key={t}>
+                    <button
+                      className={`${styles.pickChip} ${styles.pickChipSelected}`}
+                      aria-label={`Tag ${t} verwijderen`}
+                      disabled={savingTags}
+                      onClick={() => saveTags(tagsLink, tagsLink.tags.filter((other) => other !== t))}
+                    >
+                      {t}
+                      <span aria-hidden="true"> ✕</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {(suggestedTags.length > 0 || (typedTag && !typedIsExisting)) && (
+            <section className={styles.tagPageSection}>
+              <h3 className={styles.pickerLabel}>{typedTag ? 'Kies een tag' : 'Eerder gebruikt'}</h3>
+              <ul className={styles.chipList}>
+                {suggestedTags.map((t) => (
+                  <li key={t}>
+                    <button
+                      className={`${styles.pickChip} ${t === bestTag ? styles.pickChipBest : ''}`}
+                      disabled={savingTags}
+                      onClick={() => addTag(tagsLink, t)}
+                    >
+                      {t}
+                    </button>
+                  </li>
+                ))}
+                {typedTag && !typedIsExisting && suggestedTags.length > 0 && (
+                  <li>
+                    <button
+                      className={`${styles.pickChip} ${styles.pickChipNew}`}
+                      aria-label={`Nieuwe tag ${typedTag} toevoegen`}
+                      disabled={savingTags}
+                      onClick={() => addTag(tagsLink, typedTag)}
+                    >
+                      + {typedTag}
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </section>
+          )}
+        </section>
+      )}
       <div ref={topSentinel} className={styles.sentinel} aria-hidden="true" />
       <div ref={pullIndicatorRef} className={styles.pullIndicator} data-refreshing={refreshing} role="status" aria-label={refreshing ? 'Verversen' : undefined}>
         <span className={styles.spinner} aria-hidden="true" />
@@ -1812,125 +1951,6 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
         </div>
       )}
 
-      {tagsLink && (
-        <div
-          className={`${styles.sheetBackdrop} ${styles.tagBackdrop}`}
-          style={tagsViewport ? { top: 0, bottom: 'auto', height: tagsViewport.height } : undefined}
-          onClick={() => setTagsLink(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="tags-title"
-            className={styles.tagSheet}
-            data-keyboard={tagsViewport?.keyboardOpen ? 'open' : undefined}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className={styles.tagSheetHeader}>
-              <p id="tags-title" className={styles.tagSheetTitle}>
-                Tags toevoegen
-              </p>
-              <button className={styles.tagSheetDone} aria-label="Klaar" title="Klaar" onClick={() => setTagsLink(null)}>
-                <ActionIcon name="done" />
-              </button>
-            </div>
-            {tagsLink.tags?.length > 0 && (
-              <ul className={`${styles.chipList} ${styles.tagSheetCurrent}`} aria-label="Huidige tags">
-                {tagsLink.tags.map((t) => (
-                  <li key={t}>
-                    <button
-                      className={`${styles.pickChip} ${styles.pickChipSelected}`}
-                      aria-label={`Tag ${t} verwijderen`}
-                      disabled={savingTags}
-                      onClick={() => saveTags(tagsLink, tagsLink.tags.filter((other) => other !== t))}
-                    >
-                      {t}
-                      <span aria-hidden="true"> ✕</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className={styles.tagSheetList}>
-              {(suggestedTags.length > 0 || (typedTag && !typedIsExisting)) && (
-                <section>
-                  <h3 className={styles.pickerLabel}>{typedTag ? 'Kies een tag' : 'Eerder gebruikt'}</h3>
-                  <ul className={styles.chipList}>
-                    {suggestedTags.map((t) => (
-                      <li key={t}>
-                        <button
-                          className={`${styles.pickChip} ${t === bestTag ? styles.pickChipBest : ''}`}
-                          disabled={savingTags}
-                          onClick={() => addTag(tagsLink, t)}
-                        >
-                          {t}
-                        </button>
-                      </li>
-                    ))}
-                    {typedTag && !typedIsExisting && suggestedTags.length > 0 && (
-                      <li>
-                        <button
-                          className={`${styles.pickChip} ${styles.pickChipNew}`}
-                          aria-label={`Nieuwe tag ${typedTag} toevoegen`}
-                          disabled={savingTags}
-                          onClick={() => addTag(tagsLink, typedTag)}
-                        >
-                          + {typedTag}
-                        </button>
-                      </li>
-                    )}
-                  </ul>
-                </section>
-              )}
-            </div>
-            {/* The search field sits on top of the keyboard, like iOS. */}
-            <form
-              className={styles.tagSheetSearch}
-              onSubmit={(event) => {
-                event.preventDefault();
-                addTag(tagsLink, bestTag ?? tagDraft);
-              }}
-            >
-              <div className={styles.tagSheetField}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-3.5-3.5" />
-                </svg>
-                <input
-                  ref={tagInputRef}
-                  className={styles.tagSheetInput}
-                  aria-label="Nieuwe tag"
-                  placeholder="Tag toevoegen"
-                  enterKeyHint="done"
-                  autoCapitalize="none"
-                  maxLength={40}
-                  value={tagDraft}
-                  onChange={(event) => setTagDraft(event.target.value)}
-                />
-              </div>
-              {/* With text: clear it (the keyboard stays). Without text: close the keyboard. */}
-              <button
-                type="button"
-                className={styles.tagSheetClear}
-                aria-label={tagDraft ? 'Tekst wissen' : 'Toetsenbord sluiten'}
-                onPointerDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  if (tagDraft) {
-                    setTagDraft('');
-                    tagInputRef.current?.focus();
-                  } else {
-                    tagInputRef.current?.blur();
-                  }
-                }}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
       {addSheetOpen && (
         <div className={styles.sheetBackdrop} onClick={() => setAddSheetOpen(false)}>
           <div

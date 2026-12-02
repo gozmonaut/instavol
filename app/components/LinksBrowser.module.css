@@ -870,135 +870,94 @@
   box-shadow: inset 0 0 0 1px var(--separator);
 }
 
-/* Tag sheet: a tall sheet over the whole visible screen (the backdrop follows the visible
-   viewport, so it ends at the keyboard). Title + done button on top, the article's tags
-   below that, the other tags as compact chips in the middle, the search field at the bottom,
-   right on top of the keyboard. */
-.tagBackdrop {
-  align-items: stretch;
-  overscroll-behavior: none;
-  padding: calc(env(safe-area-inset-top) + 10px) 0 0;
+/* Tag page: while editing tags it takes the place of the overview (and of the reader), as an
+   ordinary part of the page, so Safari scrolls it and handles the keyboard itself: nothing floats
+   that can end up behind the keyboard or the address bar. The bar with the title, Klaar and the
+   search field sticks to the top like the date headings do. */
+.page[data-tags-open='true'] > :not(.tagPage) {
+  display: none;
 }
 
-.tagSheet {
-  width: 100%;
-  max-width: 600px;
-  display: flex;
-  flex-direction: column;
-  padding-bottom: env(safe-area-inset-bottom);
-  background: var(--surface);
-  border-radius: 24px 24px 0 0;
-  overflow: hidden;
-  animation: slideUp 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+.tagPage {
+  padding-top: env(safe-area-inset-top);
 }
 
-.tagSheet[data-keyboard='open'] {
-  padding-bottom: 0;
-}
-
-.tagSheetHeader {
-  flex-shrink: 0;
-  touch-action: none;
-  display: grid;
-  grid-template-columns: 44px 1fr 44px;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 14px 10px;
-}
-
-.tagSheetTitle {
-  grid-column: 2;
-  text-align: center;
-  font-size: calc(17rem / 17);
-  font-weight: 600;
-  color: var(--text);
-}
-
-.tagSheetDone {
-  grid-column: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  color: #ffffff;
-  background: var(--accent);
-  border: none;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: transform 120ms;
-}
-
-.tagSheetDone:active {
-  transform: scale(0.92);
-}
-
-/* The article's own tags: a few rows at most, then they scroll. */
-.tagSheetCurrent {
-  flex-shrink: 0;
-  max-height: 104px;
-  overflow-y: auto;
-  padding: 0 16px 12px;
+.tagPageBar {
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 10;
+  margin: 0 -16px;
+  padding: 6px 16px 10px;
+  background: var(--bar);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 0.5px solid var(--separator);
 }
 
-.tagSheetList {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 12px 16px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+/* Covers the status bar strip above the bar, so tags don't scroll by under the clock. */
+.tagPageBar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: env(safe-area-inset-top);
+  background: var(--background);
 }
 
-.tagSheetList .pickerLabel {
-  margin-bottom: 6px;
-  font-size: calc(11rem / 17);
+.tagPageTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
 }
 
-.tagSheet .chipList {
-  gap: 6px;
+.tagPageTitle {
+  font-size: calc(22rem / 17);
+  font-weight: 700;
+  color: var(--text);
 }
 
-.tagSheet .pickChip {
-  height: 30px;
-  padding: 0 11px;
-  font-size: calc(14rem / 17);
+.tagPageDone {
+  min-height: 44px;
+  padding: 0 0 0 16px;
+  font: inherit;
+  font-size: calc(17rem / 17);
+  font-weight: 600;
+  color: var(--accent);
+  background: none;
+  border: none;
+  cursor: pointer;
 }
 
-.tagSheetSearch {
-  flex-shrink: 0;
-  touch-action: none;
+.tagPageDone:active {
+  opacity: 0.5;
+}
+
+.tagField {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  border-top: 0.5px solid var(--separator);
-}
-
-.tagSheetField {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 16px;
+  height: 40px;
+  margin-top: 4px;
+  padding: 0 8px 0 12px;
   color: var(--text-secondary);
   background: var(--fill);
-  border-radius: 999px;
+  border-radius: 10px;
 }
 
-.tagSheetField:focus-within {
+.tagField:focus-within {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.tagSheetInput {
+.tagInput {
   flex: 1;
   min-width: 0;
   height: 100%;
   padding: 0;
   font: inherit;
+  /* 16px or more: iOS doesn't zoom in on the field */
   font-size: max(16px, 1rem);
   color: var(--text);
   background: transparent;
@@ -1008,22 +967,47 @@
   appearance: none;
 }
 
-.tagSheetClear {
+.tagClear {
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  color: var(--text);
-  background: var(--fill);
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: var(--surface);
+  background: var(--text-tertiary);
   border: none;
   border-radius: 999px;
   cursor: pointer;
 }
 
-.tagSheetClear:active {
-  transform: scale(0.92);
+.tagPageItem {
+  margin-top: 12px;
+  font-size: calc(13rem / 17);
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tagPageSection {
+  margin-top: 16px;
+}
+
+.tagPage .pickerLabel {
+  margin-bottom: 8px;
+  font-size: calc(12rem / 17);
+}
+
+.tagPage .chipList {
+  gap: 6px;
+}
+
+.tagPage .pickChip {
+  height: 32px;
+  padding: 0 12px;
+  font-size: calc(15rem / 17);
 }
 
 .tagEditorList {
@@ -1334,7 +1318,6 @@
 
   .sheetBackdrop,
   .sheet,
-  .tagSheet,
   .popover,
   .dialog {
     animation: none;
