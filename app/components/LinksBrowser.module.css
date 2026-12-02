@@ -889,8 +889,10 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: calc(6px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px
-    max(16px, env(safe-area-inset-left));
+  /* The background spans the screen; the content sits in the same 680px column as the overview */
+  padding: calc(6px + env(safe-area-inset-top))
+    calc(max(0px, (100% - 680px) / 2) + max(16px, env(safe-area-inset-right))) 10px
+    calc(max(0px, (100% - 680px) / 2) + max(16px, env(safe-area-inset-left)));
   background: var(--bar);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
