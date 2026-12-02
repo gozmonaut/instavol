@@ -870,39 +870,41 @@
   box-shadow: inset 0 0 0 1px var(--separator);
 }
 
-/* Tag page: while editing tags it takes the place of the overview (and of the reader), as an
-   ordinary part of the page, so Safari scrolls it and handles the keyboard itself: nothing floats
-   that can end up behind the keyboard or the address bar. The bar with the title, Klaar and the
-   search field sticks to the top like the date headings do. */
-.page[data-tags-open='true'] > :not(.tagPage) {
-  display: none;
-}
-
+/* Tag page: lies over the overview (and over the reader) like the reader does, with its own scroll
+   area, so what is underneath keeps its place and nothing has to be scrolled back afterwards.
+   The bar with the title, Klaar and the search field sticks to the top of it. */
 .tagPage {
-  padding-top: env(safe-area-inset-top);
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  color: var(--text);
+  background: var(--background);
+  animation: fadeIn 160ms ease-out;
 }
 
 .tagPageBar {
   position: sticky;
-  top: env(safe-area-inset-top);
-  z-index: 10;
-  margin: 0 -16px;
-  padding: 6px 16px 10px;
+  top: 0;
+  z-index: 1;
+  padding: calc(6px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px
+    max(16px, env(safe-area-inset-left));
   background: var(--bar);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 0.5px solid var(--separator);
 }
 
-/* Covers the status bar strip above the bar, so tags don't scroll by under the clock. */
-.tagPageBar::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: env(safe-area-inset-top);
-  background: var(--background);
+/* Always a little taller than the screen, so a drag never passes on to the list underneath, and
+   room at the bottom so the last tags can be scrolled up above the keyboard. */
+.tagPageBody {
+  min-height: calc(100% + 1px);
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 12px max(16px, env(safe-area-inset-right)) calc(50dvh + env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
 }
 
 .tagPageTop {
@@ -983,7 +985,6 @@
 }
 
 .tagPageItem {
-  margin-top: 12px;
   font-size: calc(13rem / 17);
   color: var(--text-secondary);
   overflow: hidden;
@@ -1318,6 +1319,7 @@
 
   .sheetBackdrop,
   .sheet,
+  .tagPage,
   .popover,
   .dialog {
     animation: none;

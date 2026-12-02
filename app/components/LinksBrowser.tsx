@@ -340,8 +340,6 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
   const closeItemMenu = useCallback(() => setMenuLink(null), []);
   const [tagsLink, setTagsLink] = useState<LinkRow | null>(null);
   const tagInputRef = useRef<HTMLInputElement>(null);
-  // Where the overview was scrolled to when the tag page opened, to go back there afterwards.
-  const tagsReturnY = useRef(0);
   const [editingNote, setEditingNote] = useState<LinkRow | null>(null);
   const [noteEditDraft, setNoteEditDraft] = useState('');
   const [nameEditDraft, setNameEditDraft] = useState('');
@@ -438,31 +436,13 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
       if (!closedByBrowser) window.history.back();
     };
   }, [readerOpen]);
-  // The tag page replaces the overview (and the reader) while it is open: it starts at the top,
-  // and closing it puts the overview back where it was.
+  // The tag page lies over the overview (or the reader) like the reader does, with its own scroll
+  // area. What is underneath is not touched, so closing it needs no scroll position to be restored.
+  // It gets its own history entry: back (button or swipe) closes it.
   const tagsOpen = tagsLink !== null;
-  useLayoutEffect(() => {
-    if (!tagsOpen) return;
-    if (window.scrollY !== 0) window.scrollTo(0, 0);
-    return () => {
-      const y = tagsReturnY.current;
-      if (y > 0) window.scrollTo(0, y);
-    };
-  }, [tagsOpen]);
-
-  // Like the reader, the tag page gets its own history entry: back (button or swipe) closes it.
   useEffect(() => {
     if (!tagsOpen) return;
-    // Safari saves the scroll position of the entry we leave (here already scrolled to the top by
-    // the tag page) and puts it back on "back", which would undo returning to the spot in the
-    // list. So the browser's own scroll restoring is off while the tag page is open.
-    const history = window.history;
-    const restoration = history.scrollRestoration;
-    if (restoration) history.scrollRestoration = 'manual';
-    function restoreSettings() {
-      if (restoration) history.scrollRestoration = restoration;
-    }
-    history.pushState({ instavol: 'tags' }, '');
+    window.history.pushState({ instavol: 'tags' }, '');
     let closedByBrowser = false;
     function onPopState() {
       closedByBrowser = true;
@@ -476,21 +456,7 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
     return () => {
       window.removeEventListener('popstate', onPopState);
       document.removeEventListener('keydown', onKeyDown);
-      if (closedByBrowser) {
-        restoreSettings();
-        return;
-      }
-      // Going back takes a moment: the scroll setting changes back, and the position is set once
-      // more, when that has happened.
-      window.addEventListener(
-        'popstate',
-        () => {
-          restoreSettings();
-          if (tagsReturnY.current > 0) window.scrollTo(0, tagsReturnY.current);
-        },
-        { once: true },
-      );
-      history.back();
+      if (!closedByBrowser) window.history.back();
     };
   }, [tagsOpen]);
   const topSentinel = useRef<HTMLDivElement>(null);
@@ -876,7 +842,6 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
   }
 
   function openTags(link: LinkRow) {
-    tagsReturnY.current = window.scrollY;
     setTagsLink(link);
     setTagDraft('');
     // The filtered list may not contain every tag, so ask the server for all of them.
@@ -1203,9 +1168,9 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
   );
 
   return (
-    <main ref={pageRef} className={styles.page} data-compact={compact} data-header-level={headerLevel} data-reader-open={readerOpen || readerShown} data-tags-open={tagsOpen}>
+    <main ref={pageRef} className={styles.page} data-compact={compact} data-header-level={headerLevel} data-reader-open={readerOpen || readerShown}>
       {tagsLink && (
-        <section className={styles.tagPage} aria-labelledby="tags-title" data-tags-page>
+        <div className={styles.tagPage} role="dialog" aria-modal="true" aria-labelledby="tags-title" data-tags-page>
           <div className={styles.tagPageBar}>
             <div className={styles.tagPageTop}>
               <h2 id="tags-title" className={styles.tagPageTitle}>
@@ -1256,58 +1221,60 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
               )}
             </form>
           </div>
-          <p className={styles.tagPageItem}>{itemName(tagsLink)}</p>
-          {tagsLink.tags?.length > 0 && (
-            <section className={styles.tagPageSection}>
-              <h3 className={styles.pickerLabel}>Op dit artikel</h3>
-              <ul className={styles.chipList} aria-label="Huidige tags">
-                {tagsLink.tags.map((t) => (
-                  <li key={t}>
-                    <button
-                      className={`${styles.pickChip} ${styles.pickChipSelected}`}
-                      aria-label={`Tag ${t} verwijderen`}
-                      disabled={savingTags}
-                      onClick={() => saveTags(tagsLink, tagsLink.tags.filter((other) => other !== t))}
-                    >
-                      {t}
-                      <span aria-hidden="true"> ✕</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {(suggestedTags.length > 0 || (typedTag && !typedIsExisting)) && (
-            <section className={styles.tagPageSection}>
-              <h3 className={styles.pickerLabel}>{typedTag ? 'Kies een tag' : 'Eerder gebruikt'}</h3>
-              <ul className={styles.chipList}>
-                {suggestedTags.map((t) => (
-                  <li key={t}>
-                    <button
-                      className={`${styles.pickChip} ${t === bestTag ? styles.pickChipBest : ''}`}
-                      disabled={savingTags}
-                      onClick={() => addTag(tagsLink, t)}
-                    >
-                      {t}
-                    </button>
-                  </li>
-                ))}
-                {typedTag && !typedIsExisting && suggestedTags.length > 0 && (
-                  <li>
-                    <button
-                      className={`${styles.pickChip} ${styles.pickChipNew}`}
-                      aria-label={`Nieuwe tag ${typedTag} toevoegen`}
-                      disabled={savingTags}
-                      onClick={() => addTag(tagsLink, typedTag)}
-                    >
-                      + {typedTag}
-                    </button>
-                  </li>
-                )}
-              </ul>
-            </section>
-          )}
-        </section>
+          <div className={styles.tagPageBody}>
+            <p className={styles.tagPageItem}>{itemName(tagsLink)}</p>
+            {tagsLink.tags?.length > 0 && (
+              <section className={styles.tagPageSection}>
+                <h3 className={styles.pickerLabel}>Op dit artikel</h3>
+                <ul className={styles.chipList} aria-label="Huidige tags">
+                  {tagsLink.tags.map((t) => (
+                    <li key={t}>
+                      <button
+                        className={`${styles.pickChip} ${styles.pickChipSelected}`}
+                        aria-label={`Tag ${t} verwijderen`}
+                        disabled={savingTags}
+                        onClick={() => saveTags(tagsLink, tagsLink.tags.filter((other) => other !== t))}
+                      >
+                        {t}
+                        <span aria-hidden="true"> ✕</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {(suggestedTags.length > 0 || (typedTag && !typedIsExisting)) && (
+              <section className={styles.tagPageSection}>
+                <h3 className={styles.pickerLabel}>{typedTag ? 'Kies een tag' : 'Eerder gebruikt'}</h3>
+                <ul className={styles.chipList}>
+                  {suggestedTags.map((t) => (
+                    <li key={t}>
+                      <button
+                        className={`${styles.pickChip} ${t === bestTag ? styles.pickChipBest : ''}`}
+                        disabled={savingTags}
+                        onClick={() => addTag(tagsLink, t)}
+                      >
+                        {t}
+                      </button>
+                    </li>
+                  ))}
+                  {typedTag && !typedIsExisting && suggestedTags.length > 0 && (
+                    <li>
+                      <button
+                        className={`${styles.pickChip} ${styles.pickChipNew}`}
+                        aria-label={`Nieuwe tag ${typedTag} toevoegen`}
+                        disabled={savingTags}
+                        onClick={() => addTag(tagsLink, typedTag)}
+                      >
+                        + {typedTag}
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </section>
+            )}
+          </div>
+        </div>
       )}
       <div ref={topSentinel} className={styles.sentinel} aria-hidden="true" />
       <div ref={pullIndicatorRef} className={styles.pullIndicator} data-refreshing={refreshing} role="status" aria-label={refreshing ? 'Verversen' : undefined}>
