@@ -453,7 +453,16 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
   // Like the reader, the tag page gets its own history entry: back (button or swipe) closes it.
   useEffect(() => {
     if (!tagsOpen) return;
-    window.history.pushState({ instavol: 'tags' }, '');
+    // Safari saves the scroll position of the entry we leave (here already scrolled to the top by
+    // the tag page) and puts it back on "back", which would undo returning to the spot in the
+    // list. So the browser's own scroll restoring is off while the tag page is open.
+    const history = window.history;
+    const restoration = history.scrollRestoration;
+    if (restoration) history.scrollRestoration = 'manual';
+    function restoreSettings() {
+      if (restoration) history.scrollRestoration = restoration;
+    }
+    history.pushState({ instavol: 'tags' }, '');
     let closedByBrowser = false;
     function onPopState() {
       closedByBrowser = true;
@@ -467,7 +476,21 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
     return () => {
       window.removeEventListener('popstate', onPopState);
       document.removeEventListener('keydown', onKeyDown);
-      if (!closedByBrowser) window.history.back();
+      if (closedByBrowser) {
+        restoreSettings();
+        return;
+      }
+      // Going back takes a moment: the scroll setting changes back, and the position is set once
+      // more, when that has happened.
+      window.addEventListener(
+        'popstate',
+        () => {
+          restoreSettings();
+          if (tagsReturnY.current > 0) window.scrollTo(0, tagsReturnY.current);
+        },
+        { once: true },
+      );
+      history.back();
     };
   }, [tagsOpen]);
   const topSentinel = useRef<HTMLDivElement>(null);

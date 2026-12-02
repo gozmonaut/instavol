@@ -956,6 +956,35 @@ describe('tags', () => {
     expect(back).not.toHaveBeenCalled();
   });
 
+  test('Klaar returns to the same spot in the list, and the browser does not restore its own position', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: async () => ({ tags: [] }) }));
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    Object.defineProperty(window, 'scrollY', { value: 480, configurable: true });
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    Object.defineProperty(window.history, 'scrollRestoration', { value: 'auto', writable: true, configurable: true });
+    render(<LinksBrowser initialLinks={fixture} />);
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Tags toevoegen' })[0]);
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+    expect(window.history.scrollRestoration).toBe('manual');
+
+    // The page is shorter while the tag page is open, so the list is scrolled back after Klaar.
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Klaar' }));
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 480);
+
+    // When going back has finished, the browser setting is back and the position is set once more.
+    scrollTo.mockClear();
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+    });
+    expect(window.history.scrollRestoration).toBe('auto');
+    expect(scrollTo).toHaveBeenCalledWith(0, 480);
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+  });
+
   test('tags opened from the reader return to the reader, not to the overview', async () => {
     const article = { ...fixture[0], readingMinutes: 2 };
     vi.stubGlobal(
