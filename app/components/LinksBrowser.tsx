@@ -11,6 +11,7 @@ import { parseShareUrl } from '@/lib/shareUrl';
 import NoteLinkText from './NoteLinkText';
 import Reader from './Reader';
 import ShareTokenSheet from './ShareTokenSheet';
+import { useVisibleViewport } from './useVisibleViewport';
 import styles from './LinksBrowser.module.css';
 import readerStyles from './Reader.module.css';
 
@@ -339,6 +340,8 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
   const itemMenuRef = useRef<HTMLDivElement>(null);
   const closeItemMenu = useCallback(() => setMenuLink(null), []);
   const [tagsLink, setTagsLink] = useState<LinkRow | null>(null);
+  // Keeps the tag sheet above the iPhone keyboard while typing a tag.
+  const tagsViewport = useVisibleViewport(tagsLink !== null);
   const [editingNote, setEditingNote] = useState<LinkRow | null>(null);
   const [noteEditDraft, setNoteEditDraft] = useState('');
   const [nameEditDraft, setNameEditDraft] = useState('');
@@ -1809,43 +1812,56 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
       )}
 
       {tagsLink && (
-        <div className={styles.sheetBackdrop} onClick={() => setTagsLink(null)}>
+        <div
+          className={styles.sheetBackdrop}
+          style={
+            tagsViewport
+              ? {
+                  top: tagsViewport.top,
+                  bottom: 'auto',
+                  height: tagsViewport.height,
+                  paddingBottom: tagsViewport.keyboardOpen ? 8 : undefined,
+                }
+              : undefined
+          }
+          onClick={() => setTagsLink(null)}
+        >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="tags-title"
-            className={styles.sheet}
+            className={`${styles.sheet} ${styles.tagSheet}`}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className={`${styles.sheetGroup} ${styles.sheetScroll}`}>
+            <div className={`${styles.sheetGroup} ${styles.tagSheetGroup}`}>
               <div className={styles.sheetHeader}>
                 <p id="tags-title" className={styles.sheetTitle}>
                   Tags
                 </p>
                 <p className={styles.sheetSubtitle}>{itemName(tagsLink)}</p>
               </div>
-              <div className={styles.pickerBody}>
-                <form
-                  className={styles.pickerForm}
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    addTag(tagsLink, bestTag ?? tagDraft);
-                  }}
-                >
-                  <input
-                    className={styles.pickerInput}
-                    aria-label="Nieuwe tag"
-                    placeholder="Nieuwe tag"
-                    enterKeyHint="done"
-                    autoCapitalize="none"
-                    maxLength={40}
-                    value={tagDraft}
-                    onChange={(event) => setTagDraft(event.target.value)}
-                  />
-                  <button type="submit" className={styles.pickerSave} disabled={!tagDraft.trim() || savingTags}>
-                    Voeg toe
-                  </button>
-                </form>
+              <form
+                className={`${styles.pickerForm} ${styles.tagSheetForm}`}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  addTag(tagsLink, bestTag ?? tagDraft);
+                }}
+              >
+                <input
+                  className={styles.pickerInput}
+                  aria-label="Nieuwe tag"
+                  placeholder="Nieuwe tag"
+                  enterKeyHint="done"
+                  autoCapitalize="none"
+                  maxLength={40}
+                  value={tagDraft}
+                  onChange={(event) => setTagDraft(event.target.value)}
+                />
+                <button type="submit" className={styles.pickerSave} disabled={!tagDraft.trim() || savingTags}>
+                  Voeg toe
+                </button>
+              </form>
+              <div className={`${styles.pickerBody} ${styles.tagSheetList}`}>
                 {tagsLink.tags?.length > 0 && (
                   <section>
                     <h3 className={styles.pickerLabel}>Op dit artikel</h3>

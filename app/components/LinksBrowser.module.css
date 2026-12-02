@@ -870,6 +870,63 @@
   box-shadow: inset 0 0 0 1px var(--separator);
 }
 
+/* Tag sheet: fills the space above the keyboard (the backdrop follows the visible viewport).
+   The text field stays put at the top; only the tags below it scroll, and they are compact
+   so as many as possible fit on screen while typing. */
+.tagSheet {
+  max-height: min(100%, 85dvh);
+}
+
+.tagSheetGroup {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.tagSheetGroup .sheetHeader {
+  flex-shrink: 0;
+  padding: 10px 16px 8px;
+}
+
+.tagSheetForm {
+  flex-shrink: 0;
+  padding: 10px 12px;
+  border-bottom: 0.5px solid var(--separator);
+}
+
+.tagSheetForm .pickerInput,
+.tagSheetForm .pickerSave {
+  height: 40px;
+}
+
+.tagSheetList {
+  min-height: 0;
+  gap: 12px;
+  padding: 10px 12px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tagSheetList .pickerLabel {
+  margin-bottom: 6px;
+  font-size: calc(11rem / 17);
+}
+
+.tagSheetList .chipList {
+  gap: 6px;
+}
+
+.tagSheetList .pickChip {
+  height: 30px;
+  padding: 0 11px;
+  font-size: calc(14rem / 17);
+}
+
+.tagSheet .sheetCancel {
+  flex-shrink: 0;
+  height: 48px;
+}
+
 .tagEditorList {
   margin: 0;
   padding: 12px 16px;
