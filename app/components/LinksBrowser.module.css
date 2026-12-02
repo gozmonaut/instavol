@@ -884,6 +884,30 @@
   color: var(--text-secondary);
 }
 
+/* While the list is loading for the very first time; fades in late so a quick load shows nothing */
+.loadingSpinner {
+  width: 22px;
+  height: 22px;
+  margin: 0 auto;
+  border-radius: 50%;
+  border: 2px solid var(--fill);
+  border-top-color: var(--text-tertiary);
+  opacity: 0;
+  animation: loadingSpin 0.8s linear infinite, loadingFadeIn 300ms ease-out 200ms forwards;
+}
+
+@keyframes loadingSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes loadingFadeIn {
+  to {
+    opacity: 1;
+  }
+}
+
 .emptyTitle {
   font-size: calc(17rem / 17);
   font-weight: 600;

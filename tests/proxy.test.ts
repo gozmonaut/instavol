@@ -53,6 +53,11 @@ test.each(['/api/share', '/_next/static/chunk.js', '/favicon.ico', '/manifest.we
   },
 );
 
-test.each(['/', '/api/links', '/api/share-token', '/geen-toegang'])('%s is checked', (path) => {
+test.each(['/extensie-koppelen', '/api/links', '/api/share-token', '/geen-toegang'])('%s is checked', (path) => {
   expect(isCovered(path)).toBe(true);
+});
+
+// The start page is static and holds no data; its list comes from /api/links, which is checked.
+test('the start page itself is not checked', () => {
+  expect(isCovered('/')).toBe(false);
 });

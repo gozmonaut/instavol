@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { authClient } from '@/lib/auth/client';
 import { authOutcome, failureMessage } from '@/lib/auth/outcome';
 import type { LinkRow } from '@/lib/schema';
@@ -260,12 +260,76 @@ function useDismissibleMenu(open: boolean, close: () => void, menuRef: RefObject
 
 const MIN_PASSWORD_LENGTH = 8;
 
-export default function LinksBrowser({ initialLinks }: { initialLinks: LinkRow[] }) {
+// The unfiltered list as last seen on this device, shown at once when the app opens.
+const LINKS_CACHE_KEY = 'instavol-links';
+
+function readCachedLinks(): LinkRow[] | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(LINKS_CACHE_KEY) ?? 'null');
+    return Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+// null clears the cache (on logout, or when the account has no access).
+function writeCachedLinks(value: LinkRow[] | null) {
+  try {
+    if (value) localStorage.setItem(LINKS_CACHE_KEY, JSON.stringify(value));
+    else localStorage.removeItem(LINKS_CACHE_KEY);
+  } catch {
+    // Storage full or blocked: the app works without the cache, only a little slower to open.
+  }
+}
+
+// Without initialLinks (the real app) the list comes from the device cache and then /api/links;
+// with them (the tests) it is used as is.
+export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[] }) {
   const router = useRouter();
-  const [links, setLinks] = useState<LinkRow[]>(initialLinks);
+  const [links, setLinks] = useState<LinkRow[]>(initialLinks ?? []);
+  const [loaded, setLoaded] = useState(initialLinks !== undefined);
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const [tag, setTag] = useState('');
+  const filtersRef = useRef({ q, category, tag });
+  useEffect(() => {
+    filtersRef.current = { q, category, tag };
+  }, [q, category, tag]);
+
+  // On opening: the cached list before the first paint, then the current one from the server.
+  // No access → /login, which sends an account that was never invited on to /geen-toegang.
+  const fetchesOwnLinks = initialLinks === undefined;
+  useLayoutEffect(() => {
+    if (!fetchesOwnLinks) return;
+    const cached = readCachedLinks();
+    if (cached) {
+      // localStorage only exists in the browser, so the static page can't render the cached list itself.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLinks(cached);
+      setLoaded(true);
+    }
+    fetch('/api/links', { cache: 'no-store' })
+      .then(async (res) => {
+        if (res.status === 401) {
+          writeCachedLinks(null);
+          router.replace('/login');
+          return;
+        }
+        if (!res.ok) return;
+        const data = await res.json();
+        // A search or filter started in the meantime has its own results; don't overwrite them.
+        const filters = filtersRef.current;
+        if (!filters.q && !filters.category && !filters.tag) setLinks(data.links);
+        setLoaded(true);
+      })
+      .catch(() => {});
+  }, [fetchesOwnLinks, router]);
+
+  // Keeps the cache in step with every change to the unfiltered list (new, edited, deleted items).
+  useEffect(() => {
+    if (!fetchesOwnLinks || !loaded || q || category || tag) return;
+    writeCachedLinks(links);
+  }, [fetchesOwnLinks, loaded, links, q, category, tag]);
   const [menuLink, setMenuLink] = useState<LinkRow | null>(null);
   // Pictures fetched ahead as files for sharing: Safari wants the share sheet opened right after the tap,
   // so the fetch can't happen in between.
@@ -989,6 +1053,7 @@ export default function LinksBrowser({ initialLinks }: { initialLinks: LinkRow[]
     } catch {
       // Go to the login screen anyway; it sends a still-valid session straight back.
     }
+    writeCachedLinks(null);
     router.replace('/login');
   }
 
@@ -1232,7 +1297,11 @@ export default function LinksBrowser({ initialLinks }: { initialLinks: LinkRow[]
         </header>
       </div>
 
-      {links.length === 0 ? (
+      {!loaded ? (
+        <div className={styles.empty} aria-busy="true" aria-label="Laden">
+          <div className={styles.loadingSpinner} />
+        </div>
+      ) : links.length === 0 ? (
         <div className={styles.empty}>
           {isFiltering ? (
             <p className={styles.emptyTitle}>Geen resultaten</p>

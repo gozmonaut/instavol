@@ -1,21 +1,8 @@
-import { redirect } from 'next/navigation';
-import { getSessionUserId } from '@/lib/currentUser';
-import { getLinks } from '@/lib/links';
-import { isMember } from '@/lib/members';
 import LinksBrowser from '@/app/components/LinksBrowser';
 
-// Without this, Next.js tries to statically prerender this page at build
-// time, running getLinks() once and baking that snapshot into the build —
-// new/updated links would never show up until the next deploy.
-export const dynamic = 'force-dynamic';
-
-export default async function Page() {
-  const userId = await getSessionUserId();
-  if (!userId) redirect('/login');
-  // Both queries at once instead of one after the other. The links are only used for members,
-  // and getLinks only ever returns this user's own links.
-  const [member, initialLinks] = await Promise.all([isMember(userId), getLinks(userId, {})]);
-  // Signed in but never invited.
-  if (!member) redirect('/geen-toegang');
-  return <LinksBrowser initialLinks={initialLinks} />;
+// A static page, served straight from the CDN without waking a server function. LinksBrowser shows the
+// list saved on this device right away and then fetches the current one from /api/links, which also
+// sends visitors without a session to /login.
+export default function Page() {
+  return <LinksBrowser />;
 }

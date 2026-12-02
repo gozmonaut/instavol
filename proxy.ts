@@ -24,8 +24,10 @@ export default async function proxy(request: NextRequest) {
 }
 
 // api/share uses the user's own share token; the artwork and the home-screen files must be public.
+// The start page (/) is left out too: it is static and holds no data, and the list it loads comes from
+// /api/links, which does go through here.
 export const config = {
   matcher: [
-    '/((?!api/share(?:/|$)|_next|favicon.ico|apple-icon|manifest.webmanifest|instavol-icon.svg|instavol-logo-).*)',
+    '/((?!api/share(?:/|$)|_next|favicon.ico|apple-icon|manifest.webmanifest|instavol-icon.svg|instavol-logo-).+)',
   ],
 };
