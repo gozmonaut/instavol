@@ -14,11 +14,13 @@ struct ShareInput: Equatable {
     /// Local copies of the shared pictures.
     var images: [URL] = []
     var text: String?
+    /// Pictures that could not be loaded, and videos, which Instavol can't save.
+    var missingImages = 0
 }
 
 enum SharePayload: Equatable {
     case link(url: URL, title: String?, text: String?)
-    case images([URL])
+    case images([URL], missing: Int = 0)
     case note(String)
 }
 
@@ -34,9 +36,11 @@ func choosePayload(_ input: ShareInput) -> SharePayload? {
         return .link(url: link, title: nil, text: nil)
     }
     if !input.images.isEmpty {
-        return .images(Array(input.images.prefix(maxImages)))
+        return .images(Array(input.images.prefix(maxImages)), missing: input.missingImages)
     }
-    guard let text = nonBlank(input.text) else { return nil }
+    guard let text = nonBlank(input.text) else {
+        return input.missingImages > 0 ? .images([], missing: input.missingImages) : nil
+    }
     if let url = webURL(text) {
         return .link(url: url, title: nil, text: nil)
     }
@@ -62,7 +66,7 @@ private func nonBlank(_ text: String?) -> String? {
 }
 
 /// Foundation would percent-encode a space, so "https://a.nl and more" has to be refused first.
-private func webURL(_ text: String) -> URL? {
+func webURL(_ text: String) -> URL? {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard trimmed.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
           let url = URL(string: trimmed),

@@ -3,7 +3,7 @@ import Foundation
 /// Saves what was shared. Running it again after a failure only sends what is not saved yet.
 @MainActor
 final class SaveJob: ObservableObject {
-    enum State: Equatable { case saving, saved, failed(String) }
+    enum State: Equatable { case saving, saved, failed(String, canRetry: Bool = true) }
 
     @Published private(set) var state: State = .saving
 
@@ -11,15 +11,17 @@ final class SaveJob: ObservableObject {
     private let client: Saving
     private let shrink: @Sendable (URL) throws -> Data
     private var remainingImages: [URL] = []
+    private var missingImages = 0 // never loaded, so trying again is no use
     private var imageCount = 0
 
     init(payload: SharePayload, client: Saving, shrink: @escaping @Sendable (URL) throws -> Data = { try ImageShrinker.jpeg(from: $0) }) {
         self.payload = payload
         self.client = client
         self.shrink = shrink
-        if case .images(let files) = payload {
+        if case .images(let files, let missing) = payload {
             remainingImages = files
-            imageCount = files.count
+            missingImages = missing
+            imageCount = files.count + missing
         }
     }
 
@@ -31,7 +33,11 @@ final class SaveJob: ObservableObject {
             case .note(let text): try await client.saveNote(text)
             case .images: try await saveImages()
             }
-            state = remainingImages.isEmpty ? .saved : .failed(imageSummary(nil))
+            if remainingImages.isEmpty, missingImages == 0 {
+                state = .saved
+            } else {
+                state = .failed(imageSummary(nil), canRetry: !remainingImages.isEmpty)
+            }
         } catch {
             state = .failed(imageSummary(error as? ShareError ?? .failed))
         }
@@ -55,7 +61,7 @@ final class SaveJob: ObservableObject {
 
     /// The error, and for pictures how many did get saved.
     private func imageSummary(_ error: ShareError?) -> String {
-        let saved = imageCount - remainingImages.count
+        let saved = imageCount - missingImages - remainingImages.count
         guard saved > 0 else { return (error ?? .failed).message }
         let count = "\(saved) van \(imageCount) foto's bewaard."
         return error.map { "\($0.message) \(count)" } ?? count

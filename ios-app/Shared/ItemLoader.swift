@@ -3,23 +3,35 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// Reads what the sharing app offers. Pictures are copied to `folder`, because the file an app hands over
-/// disappears right after. An item that can't be read is left out.
+/// disappears right after. One item can hold several kinds of content; the next is tried when one can't be read.
 func loadShareInput(from items: [NSExtensionItem], copyingImagesTo folder: URL) async -> ShareInput {
     var input = ShareInput()
     for provider in items.flatMap({ $0.attachments ?? [] }) {
-        if provider.hasItemConformingToTypeIdentifier(UTType.propertyList.identifier) {
-            input.page = await loadPage(provider) ?? input.page
-        } else if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
-            if input.images.count < maxImages, let image = await copyImage(provider, to: folder) {
-                input.images.append(image)
-            }
-        } else if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
-            if input.url == nil { input.url = await loadObject(provider, NSURL.self) as URL? }
-        } else if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
-            if input.text == nil { input.text = await loadObject(provider, NSString.self) as String? }
+        if provider.offers(.propertyList), let page = await loadPage(provider) {
+            input.page = page
+            continue
+        }
+        if provider.offers(.image), let image = await copyImage(provider, to: folder) {
+            input.images.append(image)
+            continue
+        }
+        if provider.offers(.url), let url = await loadObject(provider, NSURL.self) as URL?, webURL(url.absoluteString) != nil {
+            input.url = input.url ?? url
+            continue
+        }
+        if provider.offers(.plainText), let text = await loadObject(provider, NSString.self) as String? {
+            input.text = input.text ?? text
+            continue
+        }
+        if provider.offers(.image) || provider.offers(.movie) {
+            input.missingImages += 1
         }
     }
     return input
+}
+
+private extension NSItemProvider {
+    func offers(_ type: UTType) -> Bool { hasItemConformingToTypeIdentifier(type.identifier) }
 }
 
 private func loadObject<T: NSItemProviderReading>(_ provider: NSItemProvider, _ type: T.Type) async -> T? {
@@ -55,8 +67,23 @@ private func copyImage(_ provider: NSItemProvider, to folder: URL) async -> URL?
     // Some apps (a fresh screenshot, for example) share the picture itself: the "file" is then an archived
     // UIImage, or missing.
     try? FileManager.default.removeItem(at: target)
-    guard let data = await loadImage(provider)?.pngData() else { return nil }
+    guard let data = await loadImage(provider).map(uprightJPEG) else { return nil }
     return (try? data.write(to: target)) == nil ? nil : target
+}
+
+/// Drawing applies the rotation and brings the picture down to the width that is saved anyway.
+private func uprightJPEG(_ image: UIImage) -> Data {
+    let pixelWidth = image.size.width * image.scale
+    let width = min(pixelWidth, ImageShrinker.maxWidth).rounded()
+    let size = CGSize(width: width, height: (width * image.size.height / image.size.width).rounded())
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.opaque = true
+    return UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.95) { context in
+        UIColor.white.setFill() // JPEG has no transparency
+        context.fill(CGRect(origin: .zero, size: size))
+        image.draw(in: CGRect(origin: .zero, size: size))
+    }
 }
 
 private func isPicture(_ file: URL) -> Bool {

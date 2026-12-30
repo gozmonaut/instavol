@@ -76,4 +76,56 @@ final class ItemLoaderTests: XCTestCase {
         XCTAssertEqual(input.text, "hoi")
         XCTAssertEqual(input.images, [])
     }
+
+    private func failing(_ type: UTType, thenURL url: String? = nil) -> NSItemProvider {
+        let provider = NSItemProvider()
+        provider.registerDataRepresentation(forTypeIdentifier: type.identifier, visibility: .all) { done in
+            done(nil, URLError(.cannotOpenFile))
+            return nil
+        }
+        if let url { provider.registerObject(NSURL(string: url)!, visibility: .all) }
+        return provider
+    }
+
+    func testPhotosThatCannotBeLoadedAndVideosAreCounted() async {
+        let input = await load(photo(jpeg(.red)), failing(.jpeg), failing(.mpeg4Movie))
+        XCTAssertEqual(input.images.count, 1)
+        XCTAssertEqual(input.missingImages, 2)
+    }
+
+    func testFallsBackToTheAddressInTheSameItem() async {
+        let a = URL(string: "https://a.nl")
+        let page = await load(failing(.propertyList, thenURL: "https://a.nl"))
+        XCTAssertEqual(page, ShareInput(url: a))
+        let picture = await load(failing(.jpeg, thenURL: "https://a.nl"))
+        XCTAssertEqual(picture, ShareInput(url: a))
+    }
+
+    func testAFileAddressDoesNotHideTheWebAddress() async {
+        let input = await load(NSItemProvider(object: NSURL(fileURLWithPath: "/tmp/x.pdf")),
+                               NSItemProvider(object: NSURL(string: "https://a.nl")!))
+        XCTAssertEqual(input.url, URL(string: "https://a.nl"))
+    }
+
+    func testLargeRotatedPictureFromMemoryIsUprightAndSmall() async throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let wide = UIGraphicsImageRenderer(size: CGSize(width: 3000, height: 6000), format: format).image {
+            UIColor.red.setFill()
+            $0.fill(CGRect(x: 0, y: 0, width: 3000, height: 6000))
+        }
+        let rotated = UIImage(cgImage: wide.cgImage!, scale: 1, orientation: .right) // shows as 6000 x 3000
+        let input = await load(NSItemProvider(item: rotated, typeIdentifier: UTType.image.identifier))
+        let saved = try XCTUnwrap(UIImage(contentsOfFile: XCTUnwrap(input.images.first).path)?.cgImage)
+        XCTAssertEqual([saved.width, saved.height], [2000, 1000])
+    }
+
+    /// Without version 2, iOS hides Instavol as soon as an app also offers a type it doesn't know.
+    func testShareSheetRuleAcceptsMixedItems() throws {
+        let plugIns = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let info = try XCTUnwrap(Bundle(url: plugIns.appendingPathComponent("ShareExtension.appex"))?.infoDictionary)
+        let attributes = (info["NSExtension"] as? [String: Any])?["NSExtensionAttributes"] as? [String: Any]
+        let rule = try XCTUnwrap(attributes?["NSExtensionActivationRule"] as? [String: Any])
+        XCTAssertEqual(rule["NSExtensionActivationDictionaryVersion"] as? Int, 2)
+    }
 }

@@ -59,6 +59,15 @@ struct HomeView: View {
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
+        // The way out when saving says that the pairing has expired.
+        Button("Koppel opnieuw") {
+            Task { await pair() }
+        }
+        .disabled(isBusy)
+        if let error {
+            Text(error)
+                .foregroundStyle(.red)
+        }
         Button("Ontkoppel", role: .destructive) { confirmsUnpairing = true }
             .confirmationDialog("Dit apparaat ontkoppelen?", isPresented: $confirmsUnpairing, titleVisibility: .visible) {
                 Button("Ontkoppel", role: .destructive) {

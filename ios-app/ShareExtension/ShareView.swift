@@ -41,8 +41,8 @@ private struct JobView: View {
                     Text("Bewaard")
                         .font(.headline)
                 }
-            case .failed(let message):
-                ProblemView(message: message, retry: { Task { await job.run() } }, close: close)
+            case .failed(let message, let canRetry):
+                ProblemView(message: message, retry: canRetry ? { Task { await job.run() } } : nil, close: close)
             }
         }
         .task { await job.run() }

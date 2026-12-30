@@ -85,6 +85,15 @@ final class SaveJobTests: XCTestCase {
         XCTAssertEqual(job.state, .failed("Koppeling verlopen. Koppel opnieuw in de app."))
     }
 
+    func testPhotosThatNeverLoadedAreReported() async {
+        let job = job(.images(Array(photos.prefix(2)), missing: 1))
+        await job.run()
+        XCTAssertEqual(job.state, .failed("2 van 3 foto's bewaard.", canRetry: false))
+        let none = SaveJob(payload: .images([], missing: 1), client: client)
+        await none.run()
+        XCTAssertEqual(none.state, .failed("Bewaren is niet gelukt.", canRetry: false))
+    }
+
     func testNoPhotoReadable() async {
         unreadable.names = ["1", "2", "3"]
         let job = job(.images(photos))

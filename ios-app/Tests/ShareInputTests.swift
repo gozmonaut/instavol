@@ -66,6 +66,12 @@ final class ShareInputTests: XCTestCase {
         XCTAssertEqual(shortened(String(repeating: "👍", count: 1000)).utf16.count, 2000)
     }
 
+    func testPhotosThatDidNotLoad() {
+        XCTAssertEqual(choosePayload(ShareInput(missingImages: 1)), .images([], missing: 1))
+        XCTAssertEqual(choosePayload(ShareInput(images: photos(2), missingImages: 1)), .images(photos(2), missing: 1))
+        XCTAssertEqual(choosePayload(ShareInput(text: "hoi", missingImages: 1)), .note("hoi"))
+    }
+
     func testBaseURL() {
         XCTAssertNotNil(AppConfig.baseURL.host)
     }
