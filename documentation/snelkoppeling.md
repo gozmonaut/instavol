@@ -1,5 +1,8 @@
 # Snelkoppeling "Bewaar in Instavol" (iPhone, iPad en Mac)
 
+> **iPhone en iPad:** met de app in `ios-app/` heb je deze snelkoppeling niet meer nodig (zie `README.md`). Hij
+> blijft wel werken.
+
 Met deze snelkoppeling bewaar je vanuit het deelmenu (en op de Mac via
 rechtermuisklik → Voorzieningen) in Instavol:
 

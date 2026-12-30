@@ -51,7 +51,7 @@ struct HomeView: View {
         Label("Gekoppeld", systemImage: "checkmark.circle.fill")
             .font(.headline)
             .foregroundStyle(.green)
-        Text("Kies in een app Deel → Bewaar in Instavol.")
+        Text("Kies in een app Deel → Instavol.")
             .foregroundStyle(.secondary)
         Link(destination: AppConfig.baseURL) {
             Text("Open Instavol")
