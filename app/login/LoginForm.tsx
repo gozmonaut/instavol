@@ -8,7 +8,7 @@ import { authOutcome, failureMessage } from '@/lib/auth/outcome';
 import AuthPage from './AuthPage';
 import styles from './login.module.css';
 
-export default function LoginForm() {
+export default function LoginForm({ returnTo = '/' }: { returnTo?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,7 +22,7 @@ export default function LoginForm() {
     const outcome = await authOutcome(() => authClient.signIn.email({ email, password }));
     setSubmitting(false);
     if (outcome === 'ok') {
-      router.replace('/');
+      router.replace(returnTo);
     } else if (outcome === 'rejected') {
       setError('Onjuist e-mailadres of wachtwoord');
       setPassword('');

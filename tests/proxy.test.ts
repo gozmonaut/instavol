@@ -33,7 +33,7 @@ test('api routes without a session return 401 instead of redirecting', async () 
   expect(res.headers.get('location')).toBeNull();
 });
 
-test.each(['/login', '/registreren', '/wachtwoord-vergeten', '/wachtwoord-herstellen', '/api/auth/sign-in/email'])(
+test.each(['/login', '/registreren', '/wachtwoord-vergeten', '/wachtwoord-herstellen', '/iphone-koppelen', '/api/auth/sign-in/email'])(
   '%s is reachable without a session',
   async (path) => {
     const res = await proxy(request(path));

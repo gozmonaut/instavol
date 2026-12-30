@@ -28,6 +28,13 @@ test('signs in with e-mail address and password and opens the app', async () => 
   expect(routerReplace).toHaveBeenCalledWith('/');
 });
 
+test('returns to the page that asked for the sign-in', async () => {
+  signInEmail.mockResolvedValue({ data: { user: { id: 'user-a' } }, error: null });
+  render(<LoginForm returnTo="/iphone-koppelen?apparaat=iphone&code=abc" />);
+  await signIn('geheim-wachtwoord');
+  expect(routerReplace).toHaveBeenCalledWith('/iphone-koppelen?apparaat=iphone&code=abc');
+});
+
 test.each([
   ['an error result', () => signInEmail.mockResolvedValue({ data: null, error: { status: 401, message: 'Invalid email or password' } })],
   ['a thrown auth error', () => signInEmail.mockRejectedValue(Object.assign(new Error('Invalid email or password'), { status: 401 }))],
