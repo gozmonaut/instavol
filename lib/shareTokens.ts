@@ -4,8 +4,14 @@ import { db } from '@/lib/db';
 import { isMember } from '@/lib/members';
 import { shareTokens } from '@/lib/schema';
 
-// 'shortcut': the share-menu shortcut. 'extension': the Safari extension. Replacing one leaves the other working.
-export type ShareTokenKind = 'shortcut' | 'extension';
+// 'shortcut': the share-menu shortcut. 'extension': the Safari extension. 'iphone' and 'ipad': the iOS app.
+// Replacing one leaves the others working.
+export type DeviceKind = 'iphone' | 'ipad';
+export type ShareTokenKind = 'shortcut' | 'extension' | DeviceKind;
+
+export function isDeviceKind(value: unknown): value is DeviceKind {
+  return value === 'iphone' || value === 'ipad';
+}
 
 // Only this hash is stored, so a leaked database does not give away working tokens.
 function hashToken(token: string): string {
