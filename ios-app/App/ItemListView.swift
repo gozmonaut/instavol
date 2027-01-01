@@ -132,7 +132,7 @@ struct ItemListView: View {
                 if model.busy.contains(item.id) { ProgressView() }
             }
             .contextMenu {
-                ItemActions(item: item) { request = ActionRequest(item: item, action: $0) }
+                ItemActions(item: item, isBusy: model.busy.contains(item.id)) { request = ActionRequest(item: item, action: $0) }
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 // Not "destructive": that removes the row before the question is answered.
@@ -151,7 +151,7 @@ struct ItemListView: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
-                            ItemActions(item: item) { request = ActionRequest(item: item, action: $0) }
+                            ItemActions(item: item, isBusy: model.busy.contains(item.id)) { request = ActionRequest(item: item, action: $0) }
                         } label: {
                             Label("Meer", systemImage: "ellipsis.circle")
                         }

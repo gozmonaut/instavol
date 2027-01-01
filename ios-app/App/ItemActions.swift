@@ -12,12 +12,17 @@ struct ActionRequest: Equatable {
 /// The menu of one item, the same in the list and in the reader.
 struct ItemActions: View {
     let item: Item
+    /// An action is still running for this item.
+    let isBusy: Bool
     let perform: (ItemAction) -> Void
 
     var body: some View {
-        Button(item.kind == "link" ? "Naam wijzigen" : "Bewerken", systemImage: "pencil") { perform(.rename) }
-        Button("Tags toevoegen", systemImage: "tag") { perform(.tags) }
-        Button("Categorie wijzigen", systemImage: "folder") { perform(.category) }
+        Group {
+            Button(item.kind == "link" ? "Naam wijzigen" : "Bewerken", systemImage: "pencil") { perform(.rename) }
+            Button("Tags toevoegen", systemImage: "tag") { perform(.tags) }
+            Button("Categorie wijzigen", systemImage: "folder") { perform(.category) }
+        }
+        .disabled(isBusy)
         Button("Delen", systemImage: "square.and.arrow.up") { perform(.share) }
         Menu("AI-onderzoek", systemImage: "sparkles") {
             ForEach(ResearchFocus.allCases, id: \.self) { focus in
@@ -26,8 +31,10 @@ struct ItemActions: View {
         }
         if item.status != "done" {
             Button("Opnieuw verwerken", systemImage: "arrow.clockwise") { perform(.retry) }
+                .disabled(isBusy)
         }
         Button("Verwijderen", systemImage: "trash", role: .destructive) { perform(.delete) }
+            .disabled(isBusy)
     }
 }
 
@@ -51,6 +58,8 @@ struct ItemActionsHost: ViewModifier {
 
     @State private var window: Window?
     @State private var deleting: Item?
+    /// A picture is fetched before sharing; choosing something else meanwhile drops it.
+    @State private var sharing: Task<Void, Never>?
 
     func body(content: Content) -> some View {
         content
@@ -83,6 +92,7 @@ struct ItemActionsHost: ViewModifier {
 
     private func perform(_ request: ActionRequest) {
         let item = request.item
+        sharing?.cancel()
         switch request.action {
         case .rename: window = item.kind == "link" ? .rename(item) : .edit(item)
         case .tags: window = .tags(item)
@@ -92,7 +102,12 @@ struct ItemActionsHost: ViewModifier {
         case .research(let focus):
             window = .share([researchPrompt(item, focus: focus, savedOn: rowDate.string(from: item.createdAt))])
         case .share:
-            Task { window = .share(await shared(item)) }
+            sharing = Task {
+                let things = await shared(item)
+                // Never over another window: that would throw away what was typed there.
+                guard !Task.isCancelled, window == nil, deleting == nil else { return }
+                window = .share(things)
+            }
         }
     }
 

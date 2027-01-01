@@ -95,7 +95,10 @@ final class ListModel {
     }
 
     private func perform(_ id: String, _ action: () async throws -> Void) async -> Bool {
-        guard !busy.contains(id) else { return false }
+        guard !busy.contains(id) else {
+            actionError = "Dit item is nog bezig, probeer het zo opnieuw"
+            return false
+        }
         busy.insert(id)
         defer { busy.remove(id) }
         actionError = nil

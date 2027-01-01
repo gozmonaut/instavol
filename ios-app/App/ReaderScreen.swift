@@ -73,15 +73,33 @@ private struct ReaderWebView: UIViewRepresentable {
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
-        if context.coordinator.parent.revision != revision { webView.reload() }
+        if context.coordinator.parent.revision != revision { context.coordinator.reload(webView) }
         context.coordinator.parent = self
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         var parent: ReaderWebView
+        /// The place to go back to once the reload is done.
+        private var position: Double?
 
         init(_ parent: ReaderWebView) {
             self.parent = parent
+        }
+
+        func reload(_ webView: WKWebView) {
+            Task {
+                // A reload that is still under way shows the top; keep the place from before it.
+                if position == nil { position = await ReaderPosition.read(from: webView) }
+                webView.reload()
+            }
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            guard let target = position else { return }
+            Task {
+                await ReaderPosition.restore(target, in: webView)
+                position = nil
+            }
         }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {

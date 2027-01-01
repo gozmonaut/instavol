@@ -172,6 +172,19 @@ final class ListModelTests: XCTestCase {
         XCTAssertTrue(model.busy.isEmpty)
     }
 
+    func testAnActionOnABusyItemSaysSo() async {
+        await loadTwo()
+        source.holdsReprocess = true
+        let first = Task { await model.reprocess("a") }
+        while !source.isWaiting("reprocess") { await Task.yield() }
+
+        let deleted = await model.delete("a")
+        XCTAssertFalse(deleted)
+        XCTAssertEqual(model.actionError, "Dit item is nog bezig, probeer het zo opnieuw")
+        source.release("reprocess")
+        await first.value
+    }
+
     func testTagsComeFromTheServer() async {
         let tags = await model.tags()
         XCTAssertEqual(tags, ["van de server"])

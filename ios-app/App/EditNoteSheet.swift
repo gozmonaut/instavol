@@ -30,11 +30,11 @@ struct EditNoteSheet: View {
         NavigationStack {
             Form {
                 TextField("Naam", text: $name)
-                    .onChange(of: name) { _, value in name = value.limited(to: 200) }
+                    .onChange(of: name) { old, value in name = value.limited(to: 200, replacing: old) }
                 Section(item.kind == "image" ? "Notitie (niet verplicht)" : "Notitie") {
                     TextEditor(text: $text)
                         .frame(minHeight: 160)
-                        .onChange(of: text) { _, value in text = value.limited(to: 2000) }
+                        .onChange(of: text) { old, value in text = value.limited(to: 2000, replacing: old) }
                 }
                 Section("Afbeelding") {
                     if let preview {
