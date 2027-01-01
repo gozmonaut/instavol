@@ -93,3 +93,17 @@ export const shareTokens = pgTable(
   },
   (table) => [primaryKey({ columns: [table.userId, table.kind] })],
 );
+
+// A one-time code with which the iOS app fetches its share token (see lib/pairingCodes.ts). One per user per
+// kind of device, so a new code replaces the earlier one. Only the SHA-256 of the code is stored.
+export const pairingCodes = pgTable(
+  'pairing_codes',
+  {
+    userId: text('user_id').notNull(),
+    kind: text('kind').notNull(),
+    codeHash: text('code_hash').notNull().unique(),
+    challenge: text('challenge').notNull(),
+    expiresAt: timestamp('expires_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.kind] })],
+);

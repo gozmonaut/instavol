@@ -64,6 +64,13 @@
       "when": 1795614747346,
       "tag": "0008_share_token_kinds",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798819993035,
+      "tag": "0009_pairing_codes",
+      "breakpoints": true
     }
   ]
 }

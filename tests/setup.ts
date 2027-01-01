@@ -16,9 +16,10 @@ const isJsdom = typeof window !== 'undefined';
 
 export async function truncateLinks() {
   const { db } = await import('@/lib/db');
-  const { links, members, shareTokens, sitePassword } = await import('@/lib/schema');
+  const { links, members, pairingCodes, shareTokens, sitePassword } = await import('@/lib/schema');
   await db.delete(links);
   await db.delete(members);
+  await db.delete(pairingCodes);
   await db.delete(shareTokens);
   await db.delete(sitePassword);
 }
