@@ -5,10 +5,18 @@ const LOGIN_URL = '/login';
 
 // Neon Auth checks the session; without one, pages go to the login screen.
 // /iphone-koppelen checks the session itself, to come back after signing in.
+// /api/device-token is called by the iOS app, which has no session: it checks a one-time code itself.
 // /geen-toegang is not listed: it is for accounts that are signed in but were never invited.
 const guard = auth.middleware({
   loginUrl: LOGIN_URL,
-  publicRoutes: [LOGIN_URL, '/registreren', '/wachtwoord-vergeten', '/wachtwoord-herstellen', '/iphone-koppelen'],
+  publicRoutes: [
+    LOGIN_URL,
+    '/registreren',
+    '/wachtwoord-vergeten',
+    '/wachtwoord-herstellen',
+    '/iphone-koppelen',
+    '/api/device-token',
+  ],
 });
 
 export default async function proxy(request: NextRequest) {
