@@ -9,8 +9,11 @@ Deze repo is openbaar: zet hier geen tokens, wachtwoorden of apparaatnummers in.
 
 - De app voor iPhone en iPad met deelmenu-extensie staat op `main` en is live te gebruiken.
 - Volkan heeft koppelen, delen uit Safari, grote foto's en links uit apps op de iPhone getest: alles werkt.
-- Volkan heeft géén betaald Developer-account. Het project gebruikt het gratis team `32694T8MVM`; een installatie werkt
-  7 dagen. De huidige verloopt op **8 januari 2027** rond 17:23.
+- Volkan heeft sinds 1 januari 2027 een betaald Developer-account (team `32694T8MVM`, zelfde team-ID als eerder). De
+  huidige installatie loopt tot **1 januari 2028**.
+- De app heeft nu ook inloggen, de lijst met zoeken en filteren en de lezer (fase 1 van
+  `documentation/superpowers/plans/2027-01-01-ios-app-fase-1.md`). Nog niet op de iPhone nagelopen: markeren in de lezer
+  en of je na herstarten ingelogd blijft. Beheren en toevoegen zijn fase 2 en 3.
 - De eenmalige koppelcode is live sinds 1 januari 2027 (commit `522bab1`, migratie 0009 op productie): via `instavol://`
   gaat geen token meer, alleen een code. Op de iPhone getest: opnieuw koppelen en daarna een afbeelding bewaren.
 
@@ -21,21 +24,11 @@ Lees verder:
 - Eenmalige koppelcode: `documentation/superpowers/specs/2027-01-01-eenmalige-koppelcode-design.md`
 - Bouwen en testen: `README.md`, kopje "iOS-app"
 
-## Eerstvolgende stap: na 8 januari 2027 opnieuw installeren
+## Eerstvolgende stap: fase 1 op de iPhone nalopen
 
-Eerder installeren verlengt de termijn niet: op 1 januari hergebruikte Xcode het bestaande profiel en bleef de einddatum
-gelijk. Wacht dus tot de app niet meer start. Dat Xcode dan een nieuw profiel voor 7 dagen maakt, is de verwachting maar
-nog niet getest.
-
-Alleen na een ja van Volkan:
-
-1. Sluit de iPhone aan of zorg dat hij via wifi bereikbaar is, en ontgrendel hem.
-2. Installeer de app opnieuw via Xcode (Run), met het Apple-account van team `32694T8MVM`. Verwijder de oude app niet
-   eerst. Controleer daarna de einddatum in `embedded.mobileprovision`.
-3. Controleer dat de app nog "Gekoppeld" toont. Bij hetzelfde team is opnieuw koppelen normaal niet nodig; bij een ander
-   team verandert de Keychain-groep en is het token niet meer leesbaar.
-
-TestFlight en installaties die langer dan 7 dagen werken, vragen een betaald Developer-account.
+Log in, koppel, lees en markeer, deel iets uit Safari en herstart de app. Installeren kan via Xcode (Run) met team
+`32694T8MVM`. Hergebruikt Xcode een oud profiel met een korte termijn, zet dat profiel dan opzij in
+`~/Library/Developer/Xcode/UserData/Provisioning Profiles` en bouw opnieuw.
 
 ## Goed om te weten
 
