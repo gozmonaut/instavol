@@ -68,7 +68,7 @@ Uit de controle van fase 2, bewust nog niet opgelost:
 - Een link met een titel van meer dan 200 tekens kan pas na inkorten worden bewaard.
 - Enter in "Naam wijzigen" zet waarschijnlijk een regeleinde in de naam.
 - Een gedeelde afbeelding heet altijd `.jpg`; mislukt het ophalen, dan kan het deelvenster leeg zijn.
-- Na springen naar een periode kan de datumkop bij een hoog item net buiten beeld vallen.
+- Na springen naar een periode kan de bovenkant van een hoog item onder de datumkop vallen.
 - Een item dat op de website al verwijderd is, geeft bij verwijderen een foutmelding tot je de lijst vernieuwt.
 
 ## Werkafspraken

@@ -68,10 +68,10 @@ struct ItemListView: View {
         return ScrollViewReader { scroller in
             List {
                 if let error = model.error {
-                    Text(error).foregroundStyle(.red)
+                    Text(error).foregroundStyle(.red).plainRow()
                 }
                 if let tag = model.query.tag {
-                    Button("Tag: \(tag) ✕") { model.query.tag = nil }
+                    Button("Tag: \(tag) ✕") { model.query.tag = nil }.plainRow()
                 }
                 ForEach(groups, id: \.label) { group in
                     Section {
@@ -81,6 +81,11 @@ struct ItemListView: View {
                     }
                 }
             }
+            // A plain list keeps the date heading at the top while its items scroll by.
+            .listStyle(.plain)
+            .listRowSpacing(0)
+            .scrollContentBackground(.hidden)
+            .background(Color(.systemGroupedBackground))
         }
         .refreshable { await model.load() }
         .overlay {
@@ -113,23 +118,37 @@ struct ItemListView: View {
                 Text(label)
                 Image(systemName: "chevron.down").imageScale(.small)
             }
-            .font(.subheadline.weight(.semibold))
-            .padding(.vertical, 6)
+            .font(.footnote.weight(.semibold))
+            .textCase(.uppercase)
+            .padding(.vertical, 8)
             .contentShape(Rectangle())
         }
-        .textCase(nil)
+        // Grey like on the website; a menu otherwise takes the accent colour.
+        .tint(Color(.secondaryLabel))
         .accessibilityLabel("\(label), kies een periode")
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        // Over the whole width, so cards do not show through while they pass under it.
+        .background(.bar)
+        .listRowInsets(EdgeInsets())
     }
 
     private func row(_ item: Item) -> some View {
         ItemRow(item: item, client: client,
                 onCategory: { model.query.category = model.query.category == $0 ? nil : $0 },
                 onTag: { model.query.tag = model.query.tag == $0 ? nil : $0 })
+            // Its natural height; without this the list makes room that the card then leaves empty.
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: card)
             .contentShape(Rectangle())
+            .contentShape(.contextMenuPreview, card)
             .onTapGesture { open(item) }
             .accessibilityAddTraits(.isButton)
             .overlay(alignment: .bottomTrailing) {
-                if model.busy.contains(item.id) { ProgressView() }
+                if model.busy.contains(item.id) { ProgressView().padding(12) }
             }
             .contextMenu {
                 ItemActions(item: item, isBusy: model.busy.contains(item.id)) { request = ActionRequest(item: item, action: $0) }
@@ -141,7 +160,10 @@ struct ItemListView: View {
                 Button("Tags", systemImage: "tag") { request = ActionRequest(item: item, action: .tags) }
                     .tint(.indigo)
             }
+            .plainRow()
     }
+
+    private var card: RoundedRectangle { RoundedRectangle(cornerRadius: 16) }
 
     @ViewBuilder private func reader(_ opened: Item) -> some View {
         let item = model.item(opened.id) ?? opened
@@ -201,5 +223,14 @@ struct ItemListView: View {
         case .reader: path.append(item)
         case .site(let url): site = WebPage(url: url)
         }
+    }
+}
+
+private extension View {
+    /// A row without the list's own lines and colour, so that the cards stand apart.
+    func plainRow() -> some View {
+        listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
     }
 }
