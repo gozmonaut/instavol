@@ -71,3 +71,22 @@ test('also works outside the app', async () => {
   render(<EmbeddedReader link={link} />);
   await addNote();
 });
+
+test('tells the app when the session has ended', async () => {
+  const postMessage = vi.fn();
+  vi.stubGlobal('webkit', { messageHandlers: { instavol: { postMessage } } });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_url: string, init?: RequestInit) =>
+      init?.method === 'POST'
+        ? { ok: false, status: 401, json: async () => ({}) }
+        : { ok: true, status: 200, json: async () => ({ html: '<p>Tekst</p>' }) },
+    ),
+  );
+  const user = userEvent.setup();
+  render(<EmbeddedReader link={link} />);
+  await user.click(screen.getByRole('button', { name: 'Notitie toevoegen' }));
+  await user.type(screen.getByRole('textbox', { name: 'Notitie' }), 'Onthouden');
+  await user.click(screen.getByRole('button', { name: 'Bewaar' }));
+  await waitFor(() => expect(postMessage).toHaveBeenCalledWith({ type: 'unauthorized' }));
+});

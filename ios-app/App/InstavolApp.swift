@@ -4,7 +4,7 @@ import SwiftUI
 struct InstavolApp: App {
     var body: some Scene {
         WindowGroup {
-            HomeView()
+            RootView()
         }
     }
 }

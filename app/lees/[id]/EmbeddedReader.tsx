@@ -1,14 +1,20 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import cardStyles from '@/app/components/LinksBrowser.module.css';
 import Reader from '@/app/components/Reader';
 import readerStyles from '@/app/components/Reader.module.css';
 import type { LinkRow } from '@/lib/schema';
 
 type AppWindow = Window & {
-  webkit?: { messageHandlers?: { instavol?: { postMessage: (message: { type: 'changed' }) => void } } };
+  webkit?: { messageHandlers?: { instavol?: { postMessage: (message: AppMessage) => void } } };
 };
+
+type AppMessage = { type: 'changed' | 'unauthorized' };
+
+function tellApp(type: AppMessage['type']) {
+  (window as AppWindow).webkit?.messageHandlers?.instavol?.postMessage({ type });
+}
 
 const subscribe = () => () => {};
 const noClose = () => {};
@@ -26,11 +32,23 @@ export default function EmbeddedReader({ link: initial }: { link: LinkRow }) {
   const [link, setLink] = useState(initial);
   // The reader takes its settings from this device's storage, so it can only be drawn in the browser.
   const inBrowser = useSyncExternalStore(subscribe, () => true, () => false);
+  // The reader does its own requests; when one hears "not signed in", the app has to show its login.
+  useEffect(() => {
+    const original = window.fetch;
+    window.fetch = async (...args) => {
+      const response = await original(...args);
+      if (response.status === 401) tellApp('unauthorized');
+      return response;
+    };
+    return () => {
+      window.fetch = original;
+    };
+  }, []);
   if (!inBrowser) return null;
 
   function changed(updated: LinkRow) {
     setLink(updated);
-    (window as AppWindow).webkit?.messageHandlers?.instavol?.postMessage({ type: 'changed' });
+    tellApp('changed');
   }
 
   return (
