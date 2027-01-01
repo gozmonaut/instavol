@@ -14,11 +14,10 @@ Deze repo is openbaar: zet hier geen tokens, wachtwoorden of apparaatnummers in.
 - Inloggen, de lijst met zoeken en filteren en de lezer (fase 1) staan op `main`. Volkan heeft op de iPhone lezen,
   markeren en ingelogd blijven na herstarten nagelopen: dat werkt.
 - Items beheren (fase 2: naam, tekst, afbeelding, tags, categorie, delen, AI-onderzoek, opnieuw verwerken,
-  verwijderen), het logo, de keuze licht/donker en springen naar een periode via de datumkop staan op de branch
-  `ios-app`, nog niet op `main`. De tests slagen op de iPhone; Volkan heeft de schermen nog niet nagelopen.
+  verwijderen), het logo, de keuze licht/donker en springen naar een periode via de datumkop staan op `main`. De tests slagen op de iPhone; Volkan heeft de schermen nog niet nagelopen.
 - Toevoegen in de app is fase 3.
-- Website en app hebben op `ios-app` een krantenstijl (kleuren, kaarten, lezer; `app/globals.css` en `ios-app/App/Theme.swift`
-  houden dezelfde kleuren aan). De artikelpagina in de app komt van de website: die verandert pas na een push naar `main`.
+- Website en app hebben een krantenstijl (kleuren, kaarten, lezer; `app/globals.css` en `ios-app/App/Theme.swift`
+  houden dezelfde kleuren aan). De artikelpagina in de app komt van de website.
 - De artikelpagina toont geen AI-samenvatting meer. "Aa" (website, lijst in de app en artikel) is één instelling. In de app
   tekent iOS de knoppen boven het artikel zelf (`ReaderScreen.swift`); zij drukken op de verborgen knoppen van de weblezer.
 - De eenmalige koppelcode is live sinds 1 januari 2027 (commit `522bab1`, migratie 0009 op productie): via `instavol://`
@@ -34,8 +33,10 @@ Lees verder:
 ## Eerstvolgende stap: fase 2 op de iPhone nalopen
 
 Log in en koppel opnieuw (de tests wissen het token). Loop elke actie na in de lijst en in de lezer, op een link, een
-notitie en een afbeelding; verwijder alleen een testitem. Controleer ook licht/donker en tik op een datumkop. Is alles
-goed, dan kan `ios-app` naar `main` (dat deployt de website; de code daarvan is niet gewijzigd).
+notitie en een afbeelding; verwijder alleen een testitem. Controleer ook licht/donker en tik op een datumkop. Bekijk ook een paar
+echte artikelen: de nieuwe lezer is live, maar met de app nog niet met de hand nagelopen.
+
+Na inloggen koppelt de app vanzelf (`autoPairScript`).
 
 Installeren kan via Xcode (Run) met team `32694T8MVM`. Hergebruikt Xcode een oud profiel met een korte termijn, zet dat
 profiel dan opzij in `~/Library/Developer/Xcode/UserData/Provisioning Profiles` en bouw opnieuw.
