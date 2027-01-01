@@ -501,7 +501,6 @@ export default function Reader({
         link.readingMinutes && `${link.readingMinutes} min. leestijd`,
       ].filter(Boolean);
   // Waits for the article, so a recipe's summary doesn't flash by first.
-  const showSummary = link.summary && content.status !== 'loading' && !isRecipe;
   const noteText = link.notes[0]?.text;
   const html = useMemo(
     () =>
@@ -533,6 +532,7 @@ export default function Reader({
       onTouchEnd={onTouchEnd}
       onTouchCancel={onTouchEnd}
       {...settingsAttributes(settings)}
+      data-embedded={embedded || undefined}
       data-closing={closing || undefined}
     >
       <div className={styles.bar} data-hidden={barHidden || undefined}>
@@ -591,21 +591,21 @@ export default function Reader({
         </div>
       </div>
       <article className={styles.article} onClick={onArticleClick}>
+        {!own && link.imageUrl && (
+          // The card's remote og:image; hidden when it fails to load (e.g. hotlinking blocked).
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={link.imageUrl}
+            alt=""
+            className={styles.thumbnail}
+            referrerPolicy="no-referrer"
+            onError={(event) => {
+              event.currentTarget.hidden = true;
+            }}
+          />
+        )}
         {labels && <div className={styles.labels}>{labels}</div>}
         <header className={styles.header}>
-          {!own && link.imageUrl && (
-            // The card's remote og:image; hidden when it fails to load (e.g. hotlinking blocked).
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={link.imageUrl}
-              alt=""
-              className={styles.thumbnail}
-              referrerPolicy="no-referrer"
-              onError={(event) => {
-                event.currentTarget.hidden = true;
-              }}
-            />
-          )}
           <h1 id="reader-title" className={styles.title}>
             {link.title ?? domain}
           </h1>
@@ -618,7 +618,6 @@ export default function Reader({
             <img src={link.imageUrl} alt="" className={styles.ownImage} />
           </button>
         )}
-        {showSummary && <p className={styles.summary}>{link.summary}</p>}
         {!own && notes.length > 0 && (
           <section className={styles.notes} aria-labelledby="reader-notes-title">
             <h2 id="reader-notes-title" className={styles.notesTitle}>

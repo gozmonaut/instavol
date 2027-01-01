@@ -19,18 +19,23 @@ struct SafariView: UIViewControllerRepresentable {
 struct ReaderScreen: View {
     let url: URL
     let baseURL: URL
+    let item: Item
+    let isBusy: Bool
     /// Goes up when the item was changed from the menu.
     let revision: Int
+    let perform: (ItemAction) -> Void
     let onChanged: () -> Void
     let onSessionEnded: () -> Void
 
     @State private var site: WebPage?
     @State private var failed = false
+    @State private var page = ReaderPageHandle()
 
     var body: some View {
-        ReaderWebView(url: url, baseURL: baseURL, revision: revision, onChanged: onChanged, onSessionEnded: onSessionEnded,
+        ReaderWebView(url: url, baseURL: baseURL, page: page, revision: revision, onChanged: onChanged, onSessionEnded: onSessionEnded,
                       onOpen: open, onFailed: { failed = true })
-            .ignoresSafeArea(edges: .bottom)
+            // Up under the buttons, so a picture starts at the very top.
+            .ignoresSafeArea()
             .overlay {
                 if failed {
                     ContentUnavailableView("Geen verbinding met Instavol.", systemImage: "wifi.slash")
@@ -38,6 +43,25 @@ struct ReaderScreen: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
+            // One capsule of buttons, as in a newspaper app.
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button("Delen", systemImage: "square.and.arrow.up") { perform(.share) }
+                    Button("Weergave", systemImage: "textformat.size") { page.press("Weergave") }
+                    if item.kind == "link" {
+                        Button("Notitie toevoegen", systemImage: "square.and.pencil") { page.press("Notitie toevoegen") }
+                        if let original = item.url.flatMap(URL.init(string:)) {
+                            Button("Origineel openen", systemImage: "safari") { open(original) }
+                        }
+                    }
+                    Menu {
+                        ItemActions(item: item, isBusy: isBusy, perform: perform)
+                    } label: {
+                        Label("Meer", systemImage: "ellipsis")
+                    }
+                }
+            }
             .fullScreenCover(item: $site) { SafariView(url: $0.url).ignoresSafeArea() }
     }
 
@@ -51,9 +75,20 @@ struct ReaderScreen: View {
     }
 }
 
+/// Lets the app's buttons press the web reader's hidden ones.
+@MainActor
+final class ReaderPageHandle {
+    weak var webView: WKWebView?
+
+    func press(_ label: String) {
+        webView?.evaluateJavaScript("document.querySelector('[data-reader] [aria-label=\"\(label)\"]')?.click()")
+    }
+}
+
 private struct ReaderWebView: UIViewRepresentable {
     let url: URL
     let baseURL: URL
+    let page: ReaderPageHandle
     let revision: Int
     let onChanged: () -> Void
     let onSessionEnded: () -> Void
@@ -65,7 +100,10 @@ private struct ReaderWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.add(context.coordinator, name: "instavol")
+        Self.useSettings(in: configuration.userContentController)
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        page.webView = webView
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.load(URLRequest(url: url))
@@ -75,6 +113,15 @@ private struct ReaderWebView: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {
         if context.coordinator.parent.revision != revision { context.coordinator.reload(webView) }
         context.coordinator.parent = self
+    }
+
+    /// The article uses the settings chosen above the list. Set again before each load: they may have changed.
+    private static func useSettings(in controller: WKUserContentController) {
+        controller.removeAllUserScripts()
+        guard let settings = UserDefaults.standard.string(forKey: ReaderPrefs.key), !settings.isEmpty,
+              let quoted = try? JSONEncoder().encode(settings) else { return }
+        let script = "localStorage.setItem('instavol.reader', \(String(decoding: quoted, as: UTF8.self)))"
+        controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
@@ -90,6 +137,7 @@ private struct ReaderWebView: UIViewRepresentable {
             Task {
                 // A reload that is still under way shows the top; keep the place from before it.
                 if position == nil { position = await ReaderPosition.read(from: webView) }
+                ReaderWebView.useSettings(in: webView.configuration.userContentController)
                 webView.reload()
             }
         }
@@ -103,7 +151,12 @@ private struct ReaderWebView: UIViewRepresentable {
         }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-            if (message.body as? [String: Any])?["type"] as? String == "unauthorized" {
+            let body = message.body as? [String: Any]
+            if body?["type"] as? String == "settings" {
+                if let settings = body?["settings"], let data = try? JSONSerialization.data(withJSONObject: settings) {
+                    UserDefaults.standard.set(String(decoding: data, as: UTF8.self), forKey: ReaderPrefs.key)
+                }
+            } else if body?["type"] as? String == "unauthorized" {
                 parent.onSessionEnded()
             } else {
                 parent.onChanged()

@@ -15,6 +15,12 @@ struct ItemRow: View {
     let onCategory: (String) -> Void
     let onTag: (String) -> Void
 
+    @AppStorage(ReaderPrefs.key) private var settings = ""
+    /// Follows the text size of the iPhone, on top of the chosen step.
+    @ScaledMetric private var unit = 1.0
+
+    private var prefs: ReaderPrefs { ReaderPrefs(json: settings) }
+
     var body: some View {
         // Like a newspaper front: label, headline, standfirst, picture, and the source at the foot.
         VStack(alignment: .leading, spacing: 10) {
@@ -31,14 +37,14 @@ struct ItemRow: View {
                     .foregroundStyle(Theme.inkSecondary)
             }
             Text(item.name)
-                .font(.system(.title3, design: .serif, weight: .bold))
+                .font(prefs.headline(21 * unit))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(4)
             if item.kind != "link" {
                 picture
                 if let note = item.notes.first {
                     Text(note.text)
-                        .font(.system(.subheadline, design: .serif))
+                        .font(prefs.text(16 * unit))
                         .foregroundStyle(Theme.ink)
                         .lineLimit(6)
                         .padding(10)
@@ -48,8 +54,8 @@ struct ItemRow: View {
             }
             if item.status == "done", let summary = item.summary {
                 Text(summary)
-                    .font(.system(.subheadline, design: .serif))
-                    .lineSpacing(3)
+                    .font(prefs.text(16 * unit))
+                    .lineSpacing(prefs.leading.spacing)
                     .foregroundStyle(Theme.inkSecondary)
             }
             if item.kind == "link" { picture }

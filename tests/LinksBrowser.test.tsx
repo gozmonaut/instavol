@@ -1381,3 +1381,11 @@ test('in the reader the link in a loose note can be clicked', async () => {
   expect(anchor).toHaveAttribute('href', 'https://a.example/artikel');
   expect(anchor).toHaveAttribute('target', '_blank');
 });
+
+test('the reading settings also change the letters of the cards', async () => {
+  render(<LinksBrowser initialLinks={fixture} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Weergave' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'Zonder' }));
+  expect(screen.getByRole('main')).toHaveAttribute('data-font', 'sans');
+  localStorage.clear();
+});

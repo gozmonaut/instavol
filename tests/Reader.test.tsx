@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Reader from '@/app/components/Reader';
 import { loadSettings } from '@/app/components/ReaderSettings';
@@ -92,9 +92,10 @@ test('a recipe shows only the recipe, without summary or reading time', async ()
   expect(screen.queryByText(/leestijd/)).not.toBeInTheDocument();
 });
 
-test('an article still shows its summary', async () => {
+test('an article shows no AI summary above its text', async () => {
   renderReader();
-  expect(await screen.findByText('Samenvatting A')).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByText('Artikel laden...')).not.toBeInTheDocument());
+  expect(screen.queryByText('Samenvatting A')).not.toBeInTheDocument();
 });
 
 test('unreadable saved settings fall back to the defaults', () => {

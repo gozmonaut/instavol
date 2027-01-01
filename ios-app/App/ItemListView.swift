@@ -12,6 +12,7 @@ struct ItemListView: View {
     @AppStorage(Appearance.key) private var appearance = Appearance.auto
     @State private var site: WebPage?
     @State private var confirmsSignOut = false
+    @State private var showsTextSettings = false
     @Environment(\.scenePhase) private var scenePhase
 
     init(client: APIClient, onSessionEnded: @escaping () -> Void, onPairAgain: @escaping () -> Void,
@@ -36,6 +37,7 @@ struct ItemListView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .toolbar { toolbar }
+                .sheet(isPresented: $showsTextSettings) { TextSettingsSheet() }
                 .navigationDestination(for: Item.self) { opened in reader(opened) }
         }
         .modifier(ItemActionsHost(model: model, client: client, request: $request,
@@ -171,17 +173,10 @@ struct ItemListView: View {
     @ViewBuilder private func reader(_ opened: Item) -> some View {
         let item = model.item(opened.id) ?? opened
         if case .reader(let url) = destination(for: opened, baseURL: client.baseURL) {
-            ReaderScreen(url: url, baseURL: client.baseURL, revision: model.revision[opened.id] ?? 0,
+            ReaderScreen(url: url, baseURL: client.baseURL, item: item, isBusy: model.busy.contains(item.id),
+                         revision: model.revision[opened.id] ?? 0,
+                         perform: { request = ActionRequest(item: item, action: $0) },
                          onChanged: { Task { await model.load() } }, onSessionEnded: onSessionEnded)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                            ItemActions(item: item, isBusy: model.busy.contains(item.id)) { request = ActionRequest(item: item, action: $0) }
-                        } label: {
-                            Label("Meer", systemImage: "ellipsis.circle")
-                        }
-                    }
-                }
         }
     }
 
@@ -200,6 +195,9 @@ struct ItemListView: View {
                     ForEach(model.categories, id: \.self) { Text($0).tag(String?.some($0)) }
                 }
             }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button("Tekst", systemImage: "textformat.size") { showsTextSettings = true }
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {

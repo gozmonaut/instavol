@@ -19,6 +19,8 @@ Deze repo is openbaar: zet hier geen tokens, wachtwoorden of apparaatnummers in.
 - Toevoegen in de app is fase 3.
 - Website en app hebben op `ios-app` een krantenstijl (kleuren, kaarten, lezer; `app/globals.css` en `ios-app/App/Theme.swift`
   houden dezelfde kleuren aan). De artikelpagina in de app komt van de website: die verandert pas na een push naar `main`.
+- De artikelpagina toont geen AI-samenvatting meer. "Aa" (website, lijst in de app en artikel) is één instelling. In de app
+  tekent iOS de knoppen boven het artikel zelf (`ReaderScreen.swift`); zij drukken op de verborgen knoppen van de weblezer.
 - De eenmalige koppelcode is live sinds 1 januari 2027 (commit `522bab1`, migratie 0009 op productie): via `instavol://`
   gaat geen token meer, alleen een code. Op de iPhone getest: opnieuw koppelen en daarna een afbeelding bewaren.
 

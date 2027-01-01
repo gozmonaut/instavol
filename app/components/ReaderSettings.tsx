@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
 import styles from './Reader.module.css';
 
 // Steps of the size slider, on top of the iPhone text size
@@ -28,7 +28,7 @@ export const defaultSettings: ReaderSettings = {
 
 const choices = {
   font: [
-    ['serif', 'Schreef'],
+    ['serif', 'Krant'],
     ['sans', 'Zonder'],
     ['legible', 'Leesbaar'],
   ],
@@ -82,6 +82,37 @@ export function saveSettings(settings: ReaderSettings) {
   } catch {
     // Private browsing or blocked storage: the choice just isn't remembered
   }
+  window.dispatchEvent(new Event(changeEvent));
+  // In the iOS app the cards are drawn by the app itself, which follows the same choice.
+  (window as AppWindow).webkit?.messageHandlers?.instavol?.postMessage({ type: 'settings', settings });
+}
+
+type AppWindow = Window & { webkit?: { messageHandlers?: { instavol?: { postMessage: (message: unknown) => void } } } };
+
+const changeEvent = 'instavol:reader-settings';
+
+// Kept between calls so that React sees the same object until something was saved
+let cached: { raw: string; settings: ReaderSettings } = { raw: '', settings: defaultSettings };
+
+function snapshot(): ReaderSettings {
+  let raw = '';
+  try {
+    raw = localStorage.getItem(storageKey) ?? '';
+  } catch {
+    // Blocked storage: the defaults
+  }
+  if (raw !== cached.raw) cached = { raw, settings: loadSettings() };
+  return cached.settings;
+}
+
+function subscribe(onChange: () => void) {
+  window.addEventListener(changeEvent, onChange);
+  return () => window.removeEventListener(changeEvent, onChange);
+}
+
+// The saved settings, also when they are changed elsewhere on the page
+export function useReaderSettings(): ReaderSettings {
+  return useSyncExternalStore(subscribe, snapshot, () => defaultSettings);
 }
 
 // Attributes for the reader element; Reader.module.css turns them into the actual styles
@@ -134,10 +165,13 @@ export function ReaderSettingsSheet({
   settings,
   onChange,
   onClose,
+  forCards = false,
 }: {
   settings: ReaderSettings;
   onChange: (settings: ReaderSettings) => void;
   onClose: () => void;
+  // Opened from the list: column width and background only apply to an article.
+  forCards?: boolean;
 }) {
   const doneButton = useRef<HTMLButtonElement>(null);
 
@@ -196,8 +230,12 @@ export function ReaderSettingsSheet({
           <Segmented name="font" label="Lettertype" value={settings.font} onChange={(v) => set('font', v)} />
           <Segmented name="leading" label="Regelafstand" value={settings.leading} onChange={(v) => set('leading', v)} />
           <Segmented name="spacing" label="Letter- en woordafstand" value={settings.spacing} onChange={(v) => set('spacing', v)} />
-          <Segmented name="width" label="Kolombreedte" value={settings.width} onChange={(v) => set('width', v)} />
-          <Segmented name="theme" label="Achtergrond" value={settings.theme} onChange={(v) => set('theme', v)} />
+          {!forCards && (
+            <>
+              <Segmented name="width" label="Kolombreedte" value={settings.width} onChange={(v) => set('width', v)} />
+              <Segmented name="theme" label="Achtergrond" value={settings.theme} onChange={(v) => set('theme', v)} />
+            </>
+          )}
 
           <label className={styles.toggleRow}>
             <span>Vettere tekst</span>

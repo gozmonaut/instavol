@@ -10,6 +10,7 @@ import { RESEARCH_FOCUSES, buildResearchPrompt, type ResearchFocus } from '@/lib
 import { parseShareUrl } from '@/lib/shareUrl';
 import NoteLinkText from './NoteLinkText';
 import Reader from './Reader';
+import { ReaderSettingsSheet, saveSettings, settingsAttributes, useReaderSettings } from './ReaderSettings';
 import ShareTokenSheet from './ShareTokenSheet';
 import styles from './LinksBrowser.module.css';
 import readerStyles from './Reader.module.css';
@@ -796,6 +797,12 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
   }
 
   // Switches between light and dark; the choice is remembered on this device.
+  const textSettings = useReaderSettings();
+  const [textSheet, setTextSheet] = useState(false);
+  // Only the letters: width and background belong to the article.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { 'data-width': _width, 'data-theme': _theme, ...textAttributes } = settingsAttributes(textSettings);
+
   function toggleTheme() {
     const root = document.documentElement;
     const current = root.dataset.theme ?? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -1168,7 +1175,7 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
   );
 
   return (
-    <main ref={pageRef} className={styles.page} data-compact={compact} data-header-level={headerLevel} data-reader-open={readerOpen || readerShown}>
+    <main ref={pageRef} className={styles.page} {...textAttributes} data-compact={compact} data-header-level={headerLevel} data-reader-open={readerOpen || readerShown}>
       {tagsLink && (
         <div className={styles.tagPage} role="dialog" aria-modal="true" aria-labelledby="tags-title" data-tags-page>
           <div className={styles.tagPageBar}>
@@ -1291,6 +1298,11 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
             </button>
           </h1>
           <div className={styles.brandActions}>
+            <button className={styles.iconButton} onClick={() => setTextSheet(true)} aria-label="Weergave" title="Weergave">
+              <span className={styles.textIcon} aria-hidden="true">
+                Aa
+              </span>
+            </button>
             <button className={styles.iconButton} onClick={refreshLinks} disabled={refreshing} aria-label="Verversen" title="Verversen">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M20 12a8 8 0 1 1-2.34-5.66" />
@@ -1593,6 +1605,10 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
             </ul>
           </section>
         ))
+      )}
+
+      {textSheet && (
+        <ReaderSettingsSheet forCards settings={textSettings} onChange={saveSettings} onClose={() => setTextSheet(false)} />
       )}
 
       {editingLink && (

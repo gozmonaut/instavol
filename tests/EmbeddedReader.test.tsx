@@ -90,3 +90,13 @@ test('tells the app when the session has ended', async () => {
   await user.click(screen.getByRole('button', { name: 'Bewaar' }));
   await waitFor(() => expect(postMessage).toHaveBeenCalledWith({ type: 'unauthorized' }));
 });
+
+test('tells the app which reading settings were chosen', async () => {
+  const postMessage = vi.fn();
+  vi.stubGlobal('webkit', { messageHandlers: { instavol: { postMessage } } });
+  render(<EmbeddedReader link={link} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Weergave' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'Zonder' }));
+  expect(postMessage).toHaveBeenCalledWith({ type: 'settings', settings: expect.objectContaining({ font: 'sans' }) });
+  localStorage.clear();
+});

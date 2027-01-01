@@ -15,8 +15,9 @@
   --note-bg: #fff3b0;
   --note-text: #3b3000;
   --card-shadow: none;
-  /* Headlines and running text */
-  --serif: 'New York', ui-serif, Georgia, serif;
+  /* Running text and headlines; both come with Apple devices */
+  --serif: Charter, 'Bitstream Charter', Georgia, serif;
+  --serif-headline: Georgia, 'Times New Roman', serif;
 }
 
 /* The header's theme button sets data-theme on <html>; without it the device setting decides */

@@ -6,7 +6,7 @@ import XCTest
 final class ReaderPositionTests: XCTestCase {
     /// Like the web reader: its own scrolling element, with an article that arrives later.
     private let page = """
-        <div data-leading="normal" style="position:fixed;inset:0;overflow-y:auto"><div id="article"></div></div>
+        <div data-reader style="position:fixed;inset:0;overflow-y:auto"><div id="article"></div></div>
         <script>setTimeout(() => { document.getElementById('article').style.height = '5000px' }, 300)</script>
         """
 

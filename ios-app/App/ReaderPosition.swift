@@ -4,7 +4,7 @@ import WebKit
 @MainActor
 enum ReaderPosition {
     /// The web reader scrolls in its own element (app/components/Reader.tsx), not the page.
-    private static let reader = "document.querySelector('[data-leading]')"
+    private static let reader = "document.querySelector('[data-reader]')"
 
     static func read(from webView: WKWebView) async -> Double {
         let value = try? await webView.callAsyncJavaScript("return \(reader)?.scrollTop ?? 0", contentWorld: .page)

@@ -1504,3 +1504,58 @@
 .cardMainImage .noteClamped {
   -webkit-line-clamp: 3;
 }
+
+/* The reading settings, also for the cards */
+.page {
+  --card-font: var(--serif);
+  --card-headline: var(--serif-headline);
+  --card-leading: 1.4;
+}
+
+.page[data-font='sans'] {
+  --card-font: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --card-headline: var(--card-font);
+}
+
+.page[data-font='legible'] {
+  --card-font: var(--font-legible), -apple-system, system-ui, sans-serif;
+  --card-headline: var(--card-font);
+}
+
+.page[data-leading='tight'] {
+  --card-leading: 1.25;
+}
+
+.page[data-leading='loose'] {
+  --card-leading: 1.7;
+}
+
+.page .cardTitle {
+  font-family: var(--card-headline);
+  font-size: calc(22rem / 17 * var(--reader-scale, 1));
+}
+
+.page .summary {
+  font-family: var(--card-font);
+  font-size: calc(17rem / 17 * var(--reader-scale, 1));
+  line-height: var(--card-leading);
+}
+
+.page[data-spacing='wide'] .card {
+  letter-spacing: 0.05em;
+  word-spacing: 0.16em;
+}
+
+.page[data-bold='true'] .summary,
+.page[data-bold='true'] .meta {
+  font-weight: 600;
+}
+
+.page[data-bold='true'] .cardTitle {
+  font-weight: 800;
+}
+
+.textIcon {
+  font-family: var(--serif-headline);
+  font-size: calc(19rem / 17);
+}
