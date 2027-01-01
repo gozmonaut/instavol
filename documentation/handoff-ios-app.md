@@ -21,12 +21,17 @@ Lees verder:
 - Eenmalige koppelcode: `documentation/superpowers/specs/2027-01-01-eenmalige-koppelcode-design.md`
 - Bouwen en testen: `README.md`, kopje "iOS-app"
 
-## Eerstvolgende stap: vóór 8 januari 2027 opnieuw installeren
+## Eerstvolgende stap: na 8 januari 2027 opnieuw installeren
+
+Eerder installeren verlengt de termijn niet: op 1 januari hergebruikte Xcode het bestaande profiel en bleef de einddatum
+gelijk. Wacht dus tot de app niet meer start. Dat Xcode dan een nieuw profiel voor 7 dagen maakt, is de verwachting maar
+nog niet getest.
 
 Alleen na een ja van Volkan:
 
 1. Sluit de iPhone aan of zorg dat hij via wifi bereikbaar is, en ontgrendel hem.
-2. Installeer de app opnieuw via Xcode (Run), met het Apple-account van team `32694T8MVM`. Dat geeft weer 7 dagen.
+2. Installeer de app opnieuw via Xcode (Run), met het Apple-account van team `32694T8MVM`. Verwijder de oude app niet
+   eerst. Controleer daarna de einddatum in `embedded.mobileprovision`.
 3. Controleer dat de app nog "Gekoppeld" toont. Bij hetzelfde team is opnieuw koppelen normaal niet nodig; bij een ander
    team verandert de Keychain-groep en is het token niet meer leesbaar.
 
