@@ -127,6 +127,7 @@ export default function Reader({
   onChange,
   onClose,
   onSwipe,
+  embedded = false,
 }: {
   link: LinkRow;
   domain: string;
@@ -137,6 +138,8 @@ export default function Reader({
   // While swiping back: how far the reader has gone (0 to 1, null when done) and the CSS transition
   // used for it (on `transform`), so the overview underneath can follow.
   onSwipe?: (progress: number | null, transition: string) => void;
+  // Shown inside the iOS app, which has its own back button and back swipe.
+  embedded?: boolean;
 }) {
   const [content, setContent] = useState<ContentState>({ status: 'loading' });
   const backButton = useRef<HTMLButtonElement>(null);
@@ -407,6 +410,7 @@ export default function Reader({
 
   function onTouchStart(event: TouchEvent<HTMLDivElement>) {
     swipe.current = null;
+    if (embedded) return;
     if (event.touches.length !== 1 || sheetRef.current || zoomedRef.current || closing || swipeDone.current) return;
     for (let el = event.target as HTMLElement | null; el && el !== event.currentTarget; el = el.parentElement) {
       if (el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX !== 'visible') return;
@@ -532,11 +536,13 @@ export default function Reader({
       data-closing={closing || undefined}
     >
       <div className={styles.bar} data-hidden={barHidden || undefined}>
-        <button ref={backButton} className={styles.barIcon} onClick={slideOut} aria-label="Terug" title="Terug">
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        {!embedded && (
+          <button ref={backButton} className={styles.barIcon} onClick={slideOut} aria-label="Terug" title="Terug">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
         <div className={styles.barActions}>
           <button
             ref={settingsButton}

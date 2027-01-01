@@ -346,3 +346,18 @@ test('a link in a note under an article can be clicked', () => {
   expect(anchor).toHaveAttribute('href', 'https://b.example/x');
   expect(anchor).toHaveAttribute('target', '_blank');
 });
+
+test('embedded in the app: no back button of its own', () => {
+  render(<Reader link={link} domain="a.example" actions={null} onClose={vi.fn()} embedded />);
+  expect(screen.queryByRole('button', { name: 'Terug' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Weergave' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Notitie toevoegen' })).toBeInTheDocument();
+});
+
+test('embedded in the app: a swipe does not drag the reader', () => {
+  render(<Reader link={link} domain="a.example" actions={null} onClose={vi.fn()} embedded />);
+  const reader = screen.getByRole('dialog', { name: 'Artikel A' });
+  fireEvent.touchStart(reader, { touches: [{ clientX: 100, clientY: 100 }] });
+  fireEvent.touchMove(reader, { touches: [{ clientX: 300, clientY: 100 }] });
+  expect(reader.style.transform).toBe('');
+});

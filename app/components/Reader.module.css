@@ -122,6 +122,8 @@
 }
 
 .barActions {
+  /* Stays on the right when there is no back button (in the iOS app) */
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 8px;
