@@ -11,15 +11,15 @@ function openInApp(url: string) {
   window.location.assign(url);
 }
 
-// A click makes this device's own token and hands it to the app, together with the code the app sent along;
-// the app only accepts the token with that code. The token is never shown or stored here.
+// A click asks for a one-time code and hands it to the app, which trades it for this device's token. Only the
+// app can do that: it needs the secret behind the challenge. This page never sees the token.
 export default function PairDevice({
   device,
-  code,
+  challenge,
   openApp = openInApp,
 }: {
   device: DeviceKind;
-  code: string;
+  challenge: string;
   openApp?: (url: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -29,14 +29,14 @@ export default function PairDevice({
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch('/api/device-token', {
+      const response = await fetch('/api/pairing-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ device }),
+        body: JSON.stringify({ device, challenge }),
       });
       if (!response.ok) throw new Error();
-      const { token } = (await response.json()) as { token: string };
-      openApp(`instavol://gekoppeld?token=${encodeURIComponent(token)}&code=${encodeURIComponent(code)}`);
+      const { code } = (await response.json()) as { code: string };
+      openApp(`instavol://gekoppeld?code=${encodeURIComponent(code)}`);
     } catch {
       setError('Koppelen is niet gelukt, probeer het opnieuw');
     }

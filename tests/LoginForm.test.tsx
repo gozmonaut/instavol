@@ -30,9 +30,9 @@ test('signs in with e-mail address and password and opens the app', async () => 
 
 test('returns to the page that asked for the sign-in', async () => {
   signInEmail.mockResolvedValue({ data: { user: { id: 'user-a' } }, error: null });
-  render(<LoginForm returnTo="/iphone-koppelen?apparaat=iphone&code=abc" />);
+  render(<LoginForm returnTo="/iphone-koppelen?apparaat=iphone&challenge=abc" />);
   await signIn('geheim-wachtwoord');
-  expect(routerReplace).toHaveBeenCalledWith('/iphone-koppelen?apparaat=iphone&code=abc');
+  expect(routerReplace).toHaveBeenCalledWith('/iphone-koppelen?apparaat=iphone&challenge=abc');
 });
 
 test.each([

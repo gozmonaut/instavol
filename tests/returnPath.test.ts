@@ -1,6 +1,6 @@
 import { returnPath } from '@/lib/returnPath';
 
-test.each(['/iphone-koppelen', '/iphone-koppelen?apparaat=ipad&code=abc'])('%s is allowed', (path) => {
+test.each(['/iphone-koppelen', '/iphone-koppelen?apparaat=ipad&challenge=abc'])('%s is allowed', (path) => {
   expect(returnPath(path)).toBe(path);
 });
 
