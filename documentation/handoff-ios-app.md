@@ -10,9 +10,9 @@ Deze repo is openbaar: zet hier geen tokens, wachtwoorden of apparaatnummers in.
 - De app voor iPhone en iPad met deelmenu-extensie staat op `main` en is live te gebruiken.
 - Volkan heeft koppelen, delen uit Safari, grote foto's en links uit apps op de iPhone getest: alles werkt.
 - Volkan heeft géén betaald Developer-account. Het project gebruikt het gratis team `32694T8MVM`; een installatie werkt
-  7 dagen. De huidige verloopt op **6 januari 2027**.
-- Op branch `feat/eenmalige-koppelcode` staat een veiligere koppeling: de app krijgt via `instavol://` alleen nog een
-  eenmalige code. Die branch is nog niet live.
+  7 dagen. De huidige verloopt op **8 januari 2027** rond 17:23.
+- De eenmalige koppelcode is live sinds 1 januari 2027 (commit `522bab1`, migratie 0009 op productie): via `instavol://`
+  gaat geen token meer, alleen een code. Op de iPhone getest: opnieuw koppelen en daarna een afbeelding bewaren.
 
 Lees verder:
 
@@ -21,17 +21,14 @@ Lees verder:
 - Eenmalige koppelcode: `documentation/superpowers/specs/2027-01-01-eenmalige-koppelcode-design.md`
 - Bouwen en testen: `README.md`, kopje "iOS-app"
 
-## Eerstvolgende stap: de eenmalige koppelcode live zetten
+## Eerstvolgende stap: vóór 8 januari 2027 opnieuw installeren
 
-Elke stap pas na een apart ja van Volkan:
+Alleen na een ja van Volkan:
 
-1. Migratie `drizzle/0009_pairing_codes.sql` op productie. Controleer vooraf welke migraties daar nog openstaan. Deze
-   voegt alleen een tabel toe.
-2. De branch naar `main` en pushen; dat deployt. Bestaande koppelingen blijven werken, maar opnieuw koppelen kan vanaf
-   dan alleen met de nieuwe app.
-3. De app ondertekenen en op de iPhone installeren, het liefst vóór 6 januari 2027. Het Apple-account in Xcode moet bij
-   team `32694T8MVM` horen; bij een ander team verandert de Keychain-groep en is het oude token niet meer leesbaar.
-4. Volkan koppelt opnieuw en bewaart iets ter controle.
+1. Sluit de iPhone aan of zorg dat hij via wifi bereikbaar is, en ontgrendel hem.
+2. Installeer de app opnieuw via Xcode (Run), met het Apple-account van team `32694T8MVM`. Dat geeft weer 7 dagen.
+3. Controleer dat de app nog "Gekoppeld" toont. Bij hetzelfde team is opnieuw koppelen normaal niet nodig; bij een ander
+   team verandert de Keychain-groep en is het token niet meer leesbaar.
 
 TestFlight en installaties die langer dan 7 dagen werken, vragen een betaald Developer-account.
 
@@ -49,6 +46,8 @@ TestFlight en installaties die langer dan 7 dagen werken, vragen een betaald Dev
 
 ## Bekende beperkingen
 
+- Valt de verbinding weg tijdens het inwisselen van de koppelcode, dan kan de app nog "Gekoppeld" tonen terwijl het oude
+  token al vervangen is. Het deelvenster vraagt dan om opnieuw te koppelen.
 - Safari deelt een pdf alleen als bestand; Instavol verschijnt daar niet.
 - Wie tijdens het koppelen eerst een account aanmaakt, moet daarna opnieuw op "Koppel" tikken.
 - Heel snel dubbel tikken op "Opnieuw" kan mogelijk een dubbel item geven.
