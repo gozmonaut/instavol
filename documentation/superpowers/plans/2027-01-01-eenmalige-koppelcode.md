@@ -140,7 +140,7 @@ struct PairingClient { let baseURL: URL; var session: URLSession = .shared
     func redeem(code: String, verifier: String) async throws -> String }
 ```
 
-- [ ] **Stap 1:** Zorg dat de XCTests kunnen draaien. Op deze Mac ontbreekt een iOS-simulator: vraag Volkan om een ja voor de download (`xcodebuild -downloadPlatform iOS`) en controleer eerst de vrije ruimte. Draai de tests niet op zijn iPhone; dat wist het token. Zijn bestaande tests zonder simulator niet te draaien, dan meld je dat en claim je geen groene app-tests.
+- [ ] **Stap 1:** Zorg dat de XCTests kunnen draaien. Op deze Mac ontbreekt een iOS-simulator: vraag Volkan om een ja voor de download (`xcodebuild -downloadPlatform iOS`) en controleer eerst de vrije ruimte. Draai de tests niet op de iPhone; dat wist het token. Zijn bestaande tests zonder simulator niet te draaien, dan meld je dat en claim je geen groene app-tests.
 - [ ] **Stap 2:** Schrijf de falende tests.
   - `PairingSecret(verifier:)` met het RFC-voorbeeld uit taak 1 geeft de bijbehorende challenge; twee keer `PairingSecret()` geeft verschillende geheimen van 43 tekens.
   - Adres: `https://instavol.example/iphone-koppelen?apparaat=ipad&challenge=x`.
@@ -155,7 +155,7 @@ struct PairingClient { let baseURL: URL; var session: URLSession = .shared
 
 **Files:** Modify `documentation/handoff-ios-app.md`
 
-- [ ] **Stap 1:** Werk de hand-off bij: Volkan heeft géén betaald account; koppelen en delen zijn op zijn iPhone getest; het onderdeel over het token via `instavol://` vervalt; de eerstvolgende stap is het live zetten hieronder.
+- [ ] **Stap 1:** Werk de hand-off bij: Volkan heeft géén betaald account; koppelen en delen zijn op de iPhone getest; het onderdeel over het token via `instavol://` vervalt; de eerstvolgende stap is het live zetten hieronder.
 - [ ] **Stap 2:** Draai alles nog eens: `npx vitest run`, `npx tsc --noEmit`, `npm run lint`, `npm run build` en de XCTests. Controleer vóór de build dat die de database niet wijzigt.
 - [ ] **Stap 3:** Zoek in de diff naar `token=`: er mag geen link naar de app met een token meer zijn. Commit: `docs: hand-off bijgewerkt voor de koppelcode`.
 

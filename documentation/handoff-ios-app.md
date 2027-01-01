@@ -1,4 +1,4 @@
-# Hand-off: iOS-app (stand 31 december 2026)
+# Hand-off: iOS-app (stand 1 januari 2027)
 
 Voor een nieuwe Claude Code-sessie, eventueel op een andere Mac. De oudere `HANDOFF.md` in de hoofdmap gaat over de
 eerste website en is op punten achterhaald (login, tokens, "Plan B").
@@ -7,40 +7,33 @@ Deze repo is openbaar: zet hier geen tokens, wachtwoorden of apparaatnummers in.
 
 ## Waar we staan
 
-- De app voor iPhone en iPad met deelmenu-extensie is gebouwd en staat op `main` (laatste codecommit `7d69d08`).
-- De serverkant staat live op `https://instavol.vercel.app`: `/iphone-koppelen` en `/api/device-token`.
-- Volkan heeft de app via Xcode op een iPhone gezet. Starten werd geblokkeerd omdat het certificaat op de telefoon nog
-  niet vertrouwd was. Of dat inmiddels gelukt is, is niet bekend: vraag het.
-- Nog niet getest met een echt account: koppelen, bewaren en grote foto's op een echte iPhone.
+- De app voor iPhone en iPad met deelmenu-extensie staat op `main` en is live te gebruiken.
+- Volkan heeft koppelen, delen uit Safari, grote foto's en links uit apps op de iPhone getest: alles werkt.
+- Volkan heeft géén betaald Developer-account. Het project gebruikt het gratis team `32694T8MVM`; een installatie werkt
+  7 dagen. De huidige verloopt op **6 januari 2027**.
+- Op branch `feat/eenmalige-koppelcode` staat een veiligere koppeling: de app krijgt via `instavol://` alleen nog een
+  eenmalige code. Die branch is nog niet live.
 
 Lees verder:
 
 - Ontwerp: `documentation/superpowers/specs/2026-12-30-ios-deelmenu-extensie-design.md`
 - Bouwplan: `documentation/superpowers/plans/2026-12-30-ios-deelmenu-extensie.md`
+- Eenmalige koppelcode: `documentation/superpowers/specs/2027-01-01-eenmalige-koppelcode-design.md`
 - Bouwen en testen: `README.md`, kopje "iOS-app"
 
-## Eerstvolgende stap: ondertekenen met het betaalde team
+## Eerstvolgende stap: de eenmalige koppelcode live zetten
 
-Het project gebruikt team `32694T8MVM`. Dat gedraagt zich als een gratis team: de profielen zijn 7 dagen geldig en de
-installatie verloopt op **6 januari 2027**. Volkan heeft een betaald Developer-account.
+Elke stap pas na een apart ja van Volkan:
 
-1. Vraag Volkan om de Team ID van het betaalde account (`developer.apple.com/account`, Membership details).
-2. Controleer dat dit team in Xcode staat: Settings → Accounts.
-3. Vervang `DEVELOPMENT_TEAM` bij alle drie de targets in `ios-app/Instavol.xcodeproj/project.xcproj`. De Mac-extensie
-   in `safari-extension/` gebruikt hetzelfde gratis team; pas die alleen aan als Volkan dat vraagt.
-4. Weigert Apple de bundle-id's omdat ze al bij het gratis team horen, kies dan in overleg nieuwe. Het id van de
-   extensie moet beginnen met dat van de app.
-5. Installeer opnieuw en controleer dat het profiel langer dan 7 dagen geldig is. Koppel daarna opnieuw: de
-   Keychain-groep hangt aan het team, dus het oude token is niet meer leesbaar.
+1. Migratie `drizzle/0009_pairing_codes.sql` op productie. Controleer vooraf welke migraties daar nog openstaan. Deze
+   voegt alleen een tabel toe.
+2. De branch naar `main` en pushen; dat deployt. Bestaande koppelingen blijven werken, maar opnieuw koppelen kan vanaf
+   dan alleen met de nieuwe app.
+3. De app ondertekenen en op de iPhone installeren, het liefst vóór 6 januari 2027. Het Apple-account in Xcode moet bij
+   team `32694T8MVM` horen; bij een ander team verandert de Keychain-groep en is het oude token niet meer leesbaar.
+4. Volkan koppelt opnieuw en bewaart iets ter controle.
 
-## Daarna testen op de iPhone
-
-- koppelen terwijl je uitgelogd bent: inloggen, terug op de koppelpagina, "Gekoppeld";
-- een Safari-pagina zonder en met geselecteerde tekst;
-- drie of meer grote foto's tegelijk (geheugenlimiet van extensies);
-- links uit apps die Volkan vaak gebruikt.
-
-Bevalt het, dan is TestFlight de volgende stap.
+TestFlight en installaties die langer dan 7 dagen werken, vragen een betaald Developer-account.
 
 ## Goed om te weten
 
@@ -61,8 +54,8 @@ Bevalt het, dan is TestFlight de volgende stap.
 - Heel snel dubbel tikken op "Opnieuw" kan mogelijk een dubbel item geven.
 - Een video in een selectie wordt niet bewaard en telt in de melding mee als foto.
 - `NSAllowsLocalNetworking` staat ook in Release aan.
-- Het token gaat rechtstreeks via `instavol://` terug naar de app. Maak daar vóór een openbare release een eenmalige
-  code van.
+- Een kwaadaardige app die zelf het koppelen start en zich als Instavol voordoet, wordt niet tegengehouden. Daarvoor zijn
+  Universal Links nodig.
 - `tests/Reader.test.tsx` viel één keer om terwijl er zware builds naast draaiden; los daarvan slaagt hij.
 
 ## Werkafspraken
