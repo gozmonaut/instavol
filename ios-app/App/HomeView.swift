@@ -83,28 +83,30 @@ struct HomeView: View {
         error = nil
         defer { isBusy = false }
 
-        let code = UUID().uuidString
+        let secret = PairingSecret()
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
         let result: PairingResult
         do {
             let callback = try await webAuthenticationSession.authenticate(
-                using: pairingURL(baseURL: AppConfig.baseURL, isPad: isPad, code: code),
+                using: pairingURL(baseURL: AppConfig.baseURL, isPad: isPad, challenge: secret.challenge),
                 callbackURLScheme: pairingScheme
             )
-            result = pairingResult(callback: callback, error: nil, expectedCode: code)
+            result = pairingResult(callback: callback, error: nil)
         } catch {
-            result = pairingResult(callback: nil, error: error, expectedCode: code)
+            result = pairingResult(callback: nil, error: error)
         }
 
         switch result {
-        case .paired(let token):
+        case .code(let code):
             do {
+                let token = try await PairingClient(baseURL: AppConfig.baseURL)
+                    .redeem(code: code, verifier: secret.verifier)
                 try TokenStore.save(token)
                 isPaired = true
             } catch {
-                self.error = "Koppelen is niet gelukt, probeer het opnieuw"
+                self.error = (error as? PairingError ?? .failed).message
             }
-        case .failed: error = "Koppelen is niet gelukt, probeer het opnieuw"
+        case .failed: error = PairingError.failed.message
         case .cancelled: break
         }
     }
