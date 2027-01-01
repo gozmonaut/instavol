@@ -19,6 +19,8 @@ struct SafariView: UIViewControllerRepresentable {
 struct ReaderScreen: View {
     let url: URL
     let baseURL: URL
+    /// Goes up when the item was changed from the menu.
+    let revision: Int
     let onChanged: () -> Void
     let onSessionEnded: () -> Void
 
@@ -26,7 +28,7 @@ struct ReaderScreen: View {
     @State private var failed = false
 
     var body: some View {
-        ReaderWebView(url: url, baseURL: baseURL, onChanged: onChanged, onSessionEnded: onSessionEnded,
+        ReaderWebView(url: url, baseURL: baseURL, revision: revision, onChanged: onChanged, onSessionEnded: onSessionEnded,
                       onOpen: open, onFailed: { failed = true })
             .ignoresSafeArea(edges: .bottom)
             .overlay {
@@ -52,6 +54,7 @@ struct ReaderScreen: View {
 private struct ReaderWebView: UIViewRepresentable {
     let url: URL
     let baseURL: URL
+    let revision: Int
     let onChanged: () -> Void
     let onSessionEnded: () -> Void
     let onOpen: (URL) -> Void
@@ -70,6 +73,7 @@ private struct ReaderWebView: UIViewRepresentable {
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
+        if context.coordinator.parent.revision != revision { webView.reload() }
         context.coordinator.parent = self
     }
 

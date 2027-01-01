@@ -1,6 +1,6 @@
 import SwiftUI
 
-private let rowDate: DateFormatter = {
+let rowDate: DateFormatter = {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "nl_NL")
     formatter.timeZone = TimeZone(identifier: "Europe/Amsterdam")

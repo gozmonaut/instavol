@@ -22,7 +22,13 @@ struct RootView: View {
         APIClient(baseURL: baseURL, cookies: cookies)
     }
 
+    @AppStorage(Appearance.key) private var appearance = Appearance.auto
+
     var body: some View {
+        content.onAppear { appearance.apply() }
+    }
+
+    @ViewBuilder private var content: some View {
         switch phase {
         case .loading:
             ProgressView().task { await start() }

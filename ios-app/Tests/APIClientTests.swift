@@ -111,4 +111,59 @@ final class APIClientTests: XCTestCase {
         _ = try await client.data(for: URL(string: "https://cdn.example/p.jpg")!)
         XCTAssertNil(StubProtocol.request?.value(forHTTPHeaderField: "Cookie"))
     }
+
+    private let itemJSON = #"{"id":"a","kind":"link","url":null,"title":"T","status":"done","summary":null,"category":null,"tags":[],"notes":[],"imageUrl":null,"errorMessage":null,"readingMinutes":null,"createdAt":"2027-01-01T10:00:00Z"}"#
+
+    private func assertSent(_ method: String, _ path: String, line: UInt = #line) {
+        XCTAssertEqual(StubProtocol.request?.httpMethod, method, line: line)
+        XCTAssertEqual(StubProtocol.request?.url?.path, path, line: line)
+        XCTAssertEqual(StubProtocol.request?.value(forHTTPHeaderField: "Cookie"), "sessie=abc", line: line)
+        XCTAssertEqual(StubProtocol.request?.value(forHTTPHeaderField: "Origin"), "https://instavol.example", line: line)
+    }
+
+    func testWrites() async throws {
+        jar.add("sessie", "abc", domain: "instavol.example")
+        StubProtocol.answer = .success((200, itemJSON))
+
+        let updated = try await client.update("a", ItemChange(tags: ["x"]))
+        XCTAssertEqual(updated.title, "T")
+        assertSent("PATCH", "/api/links/a")
+        XCTAssertEqual(String(data: StubProtocol.body, encoding: .utf8), #"{"tags":["x"]}"#)
+
+        _ = try await client.update("a", ItemChange(text: ""))
+        XCTAssertEqual(String(data: StubProtocol.body, encoding: .utf8), #"{"text":""}"#)
+
+        _ = try await client.reprocess("a")
+        assertSent("POST", "/api/links/a/reprocess")
+        XCTAssertEqual(StubProtocol.request?.timeoutInterval, 60)
+
+        _ = try await client.setImage("a", jpeg: Data("beeld".utf8))
+        assertSent("POST", "/api/links/a/image")
+        let body = String(data: StubProtocol.body, encoding: .utf8)!
+        XCTAssertTrue(body.contains(#"name="file"; filename="afbeelding.jpg""#))
+        XCTAssertTrue(body.contains("beeld"))
+
+        _ = try await client.removeImage("a")
+        assertSent("DELETE", "/api/links/a/image")
+
+        StubProtocol.answer = .success((204, ""))
+        try await client.delete("a")
+        assertSent("DELETE", "/api/links/a")
+
+        StubProtocol.answer = .success((200, #"{"tags":["x","y"]}"#))
+        let tags = try await client.tags()
+        XCTAssertEqual(tags, ["x", "y"])
+    }
+
+    func testRefusedWrites() async {
+        for (status, expected) in [(401, APIError.unauthorized), (400, .failed), (500, .failed)] {
+            StubProtocol.answer = .success((status, "{}"))
+            do {
+                try await client.delete("a")
+                XCTFail("expected an error")
+            } catch {
+                XCTAssertEqual(error as? APIError, expected)
+            }
+        }
+    }
 }

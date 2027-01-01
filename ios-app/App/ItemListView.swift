@@ -7,7 +7,9 @@ struct ItemListView: View {
     let onSignOut: () -> Void
 
     @State private var model: ListModel
-    @State private var path: [URL] = []
+    @State private var path: [Item] = []
+    @State private var request: ActionRequest?
+    @AppStorage(Appearance.key) private var appearance = Appearance.auto
     @State private var site: WebPage?
     @State private var confirmsSignOut = false
     @Environment(\.scenePhase) private var scenePhase
@@ -26,16 +28,18 @@ struct ItemListView: View {
     var body: some View {
         NavigationStack(path: $path) {
             list
+                // The title names the back button; on screen the logo takes its place.
                 .navigationTitle("Instavol")
+                .navigationBarTitleDisplayMode(.inline)
                 .searchable(text: $model.query.q, prompt: "Zoek")
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .toolbar { toolbar }
-                .navigationDestination(for: URL.self) { url in
-                    ReaderScreen(url: url, baseURL: client.baseURL, onChanged: { Task { await model.load() } },
-                                 onSessionEnded: onSessionEnded)
-                }
+                .navigationDestination(for: Item.self) { opened in reader(opened) }
         }
+        .modifier(ItemActionsHost(model: model, client: client, request: $request,
+                                  onDeleted: { id in path.removeAll { $0.id == id } }))
+        .onChange(of: appearance) { _, appearance in appearance.apply() }
         .fullScreenCover(item: $site) { SafariView(url: $0.url).ignoresSafeArea() }
         // A new search or filter cancels the one that was still waiting.
         .task(id: model.query) {
@@ -60,22 +64,20 @@ struct ItemListView: View {
     }
 
     private var list: some View {
-        List {
-            if let error = model.error {
-                Text(error).foregroundStyle(.red)
-            }
-            if let tag = model.query.tag {
-                Button("Tag: \(tag) ✕") { model.query.tag = nil }
-            }
-            ForEach(groupByDate(model.items, now: Date()), id: \.label) { group in
-                Section(group.label) {
-                    ForEach(group.items) { item in
-                        ItemRow(item: item, client: client,
-                                onCategory: { model.query.category = model.query.category == $0 ? nil : $0 },
-                                onTag: { model.query.tag = model.query.tag == $0 ? nil : $0 })
-                            .contentShape(Rectangle())
-                            .onTapGesture { open(item) }
-                            .accessibilityAddTraits(.isButton)
+        let groups = groupByDate(model.items, now: Date())
+        return ScrollViewReader { scroller in
+            List {
+                if let error = model.error {
+                    Text(error).foregroundStyle(.red)
+                }
+                if let tag = model.query.tag {
+                    Button("Tag: \(tag) ✕") { model.query.tag = nil }
+                }
+                ForEach(groups, id: \.label) { group in
+                    Section {
+                        ForEach(group.items) { item in row(item) }
+                    } header: {
+                        periodMenu(group.label, groups: groups, scroller: scroller)
                     }
                 }
             }
@@ -95,7 +97,77 @@ struct ItemListView: View {
         }
     }
 
+    /// A date heading; tapping it jumps to another period, as on the website.
+    private func periodMenu(_ label: String, groups: [(label: String, items: [Item])],
+                            scroller: ScrollViewProxy) -> some View {
+        Menu {
+            ForEach(groups, id: \.label) { group in
+                Button("\(group.label) (\(group.items.count))") {
+                    guard let first = group.items.first else { return }
+                    // A little below the top, so the heading stays in sight.
+                    withAnimation { scroller.scrollTo(first.id, anchor: UnitPoint(x: 0.5, y: 0.08)) }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(label)
+                Image(systemName: "chevron.down").imageScale(.small)
+            }
+            .font(.subheadline.weight(.semibold))
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .textCase(nil)
+        .accessibilityLabel("\(label), kies een periode")
+    }
+
+    private func row(_ item: Item) -> some View {
+        ItemRow(item: item, client: client,
+                onCategory: { model.query.category = model.query.category == $0 ? nil : $0 },
+                onTag: { model.query.tag = model.query.tag == $0 ? nil : $0 })
+            .contentShape(Rectangle())
+            .onTapGesture { open(item) }
+            .accessibilityAddTraits(.isButton)
+            .overlay(alignment: .bottomTrailing) {
+                if model.busy.contains(item.id) { ProgressView() }
+            }
+            .contextMenu {
+                ItemActions(item: item) { request = ActionRequest(item: item, action: $0) }
+            }
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                // Not "destructive": that removes the row before the question is answered.
+                Button("Verwijderen", systemImage: "trash") { request = ActionRequest(item: item, action: .delete) }
+                    .tint(.red)
+                Button("Tags", systemImage: "tag") { request = ActionRequest(item: item, action: .tags) }
+                    .tint(.indigo)
+            }
+    }
+
+    @ViewBuilder private func reader(_ opened: Item) -> some View {
+        let item = model.item(opened.id) ?? opened
+        if case .reader(let url) = destination(for: opened, baseURL: client.baseURL) {
+            ReaderScreen(url: url, baseURL: client.baseURL, revision: model.revision[opened.id] ?? 0,
+                         onChanged: { Task { await model.load() } }, onSessionEnded: onSessionEnded)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
+                            ItemActions(item: item) { request = ActionRequest(item: item, action: $0) }
+                        } label: {
+                            Label("Meer", systemImage: "ellipsis.circle")
+                        }
+                    }
+                }
+        }
+    }
+
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            Image("Wordmark")
+                .resizable()
+                .scaledToFit()
+                .frame(height: 30)
+                .accessibilityLabel("Instavol")
+        }
         ToolbarItem(placement: .topBarLeading) {
             Menu(model.query.category ?? "Alles") {
                 Picker("Categorie", selection: $model.query.category) {
@@ -106,6 +178,10 @@ struct ItemListView: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
+                Picker("Weergave", selection: $appearance) {
+                    ForEach(Appearance.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.menu)
                 // The way out when the share menu says that the pairing has expired.
                 Button("Koppel opnieuw", action: onPairAgain)
                 Button("Uitloggen", role: .destructive) { confirmsSignOut = true }
@@ -122,7 +198,7 @@ struct ItemListView: View {
 
     private func open(_ item: Item) {
         switch destination(for: item, baseURL: client.baseURL) {
-        case .reader(let url): path.append(url)
+        case .reader: path.append(item)
         case .site(let url): site = WebPage(url: url)
         }
     }
