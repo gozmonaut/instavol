@@ -362,3 +362,8 @@ test('embedded in the app: a swipe does not drag the reader', () => {
   fireEvent.touchMove(reader, { touches: [{ clientX: 300, clientY: 100 }] });
   expect(reader.style.transform).toBe('');
 });
+
+test('the picture sits right under the title', () => {
+  const { container } = render(<Reader link={{ ...link, imageUrl: 'https://a.example/p.jpg' }} domain="a.example" actions={null} onClose={vi.fn()} />);
+  expect(screen.getByRole('heading', { level: 1 }).nextElementSibling).toBe(container.querySelector('img'));
+});

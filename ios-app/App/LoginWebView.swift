@@ -5,6 +5,8 @@ import WebKit
 struct LoginWebView: UIViewRepresentable {
     let start: URL
     let baseURL: URL
+    /// The challenge to pair with without a tap; nil leaves the button to the user.
+    let autoPair: String?
     let onPaired: (URL) -> Void
     let onPage: (URL) -> Void
     let onFailed: () -> Void
@@ -12,7 +14,13 @@ struct LoginWebView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> WKWebView {
-        let webView = WKWebView()
+        let configuration = WKWebViewConfiguration()
+        if let autoPair {
+            configuration.userContentController.addUserScript(
+                WKUserScript(source: autoPairScript(challenge: autoPair), injectionTime: .atDocumentEnd,
+                             forMainFrameOnly: true))
+        }
+        let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         context.coordinator.observe(webView)
         webView.load(URLRequest(url: start))

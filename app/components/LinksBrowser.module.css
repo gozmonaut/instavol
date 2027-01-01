@@ -445,24 +445,24 @@
 .cardMain {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  /* Like a newspaper front: label, headline, standfirst, picture, and the source at the foot */
+  /* Label, headline, picture, standfirst, and the source at the foot */
   grid-template-areas:
     'chip'
     'title'
-    'body'
     'thumb'
+    'body'
     'meta';
   align-items: start;
 }
 
 .thumbnail {
   grid-area: thumb;
-  width: 100%;
+  /* Over the card's padding, from edge to edge */
+  width: calc(100% + 32px);
+  margin: 14px -16px 0;
   aspect-ratio: 16 / 9;
-  margin-top: 14px;
   object-fit: cover;
   background: var(--fill);
-  border-radius: 2px;
 }
 
 .thumbnail[hidden] {
@@ -584,15 +584,13 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: calc(12rem / 17);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text);
-  background: transparent;
+  font-size: calc(13rem / 17);
+  font-weight: 500;
+  color: var(--label);
+  background: var(--label-soft);
   border: none;
-  border-radius: 2px;
-  padding: 3px 0;
+  border-radius: 999px;
+  padding: 3px 10px;
   white-space: nowrap;
   font-family: inherit;
   cursor: pointer;
@@ -611,9 +609,8 @@
 }
 
 .chip[aria-pressed='true'] {
-  padding: 3px 8px;
   color: #ffffff;
-  background: var(--accent);
+  background: var(--label);
 }
 
 .summary {
@@ -1438,7 +1435,7 @@
   user-select: text;
 }
 
-/* A note or uploaded image with a picture: title and meta on top, the picture across the full width below them.
+/* A note or uploaded image with a picture: the picture across the full width right below the title.
    Tapping the card opens the reader. */
 .cardMainImage {
   grid-template-columns: minmax(0, 1fr);
@@ -1446,9 +1443,9 @@
   grid-template-areas:
     'chip'
     'title'
-    'meta'
     'media'
-    'body';
+    'body'
+    'meta';
 }
 
 /* The text of a note or uploaded image: a yellow block */
@@ -1491,13 +1488,12 @@
 .heroImage {
   grid-area: media;
   display: block;
-  width: 100%;
+  width: calc(100% + 32px);
   height: auto;
   aspect-ratio: 16 / 9;
-  margin-top: 12px;
+  margin: 14px -16px 0;
   object-fit: cover;
   background: var(--fill);
-  border-radius: 12px;
 }
 
 /* With a picture, the note shows only its first lines, so these cards don't grow with the text */

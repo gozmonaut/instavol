@@ -47,6 +47,8 @@ struct RootView: View {
                 start: pairingURL(baseURL: baseURL, isPad: UIDevice.current.userInterfaceIdiom == .pad,
                                   challenge: secret.challenge),
                 baseURL: baseURL,
+                // Not after a failed attempt: that would keep trying on its own.
+                autoPair: error == nil ? secret.challenge : nil,
                 onPaired: { callback in Task { await pair(callback) } },
                 onPage: { showsSignOut = $0.path() == "/geen-toegang" },
                 onFailed: { isOffline = true }

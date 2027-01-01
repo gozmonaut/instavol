@@ -320,41 +320,13 @@
   width: 100%;
   height: auto;
   max-height: 75vh;
-  margin-bottom: 28px;
+  margin-top: 18px;
   object-fit: cover;
   background: var(--fill);
 }
 
 .thumbnail[hidden] {
   display: none;
-}
-
-/* A picture starts at the very top, under the floating buttons */
-.article:has(> .thumbnail:not([hidden])) {
-  padding-top: 0;
-}
-
-/* On a phone the picture runs from edge to edge */
-@media (max-width: 600px) {
-  .thumbnail {
-    width: auto;
-    min-width: calc(100% + 2 * var(--reader-gutter));
-    max-width: none;
-    margin-inline: calc(-1 * var(--reader-gutter));
-  }
-
-  .body figure img {
-    width: calc(100% + 2 * var(--reader-gutter));
-    max-width: none;
-    margin-inline: calc(-1 * var(--reader-gutter));
-    border-radius: 0;
-  }
-}
-
-@media (min-width: 601px) {
-  .article:has(> .thumbnail:not([hidden])) {
-    padding-top: calc(76px + env(safe-area-inset-top));
-  }
 }
 
 .title {
@@ -1047,6 +1019,32 @@
 }
 
 /* In the app the web view runs up under the app's own buttons, which the safe area includes */
-.reader[data-embedded] .article:not(:has(> .thumbnail:not([hidden]))) {
+.reader[data-embedded] .article {
   padding-top: calc(12px + env(safe-area-inset-top));
+}
+
+/* On a phone the picture runs from edge to edge */
+@media (max-width: 600px) {
+  .thumbnail {
+    width: calc(100% + 2 * var(--reader-gutter));
+    max-width: none;
+    margin-inline: calc(-1 * var(--reader-gutter));
+  }
+
+  .ownImageButton {
+    width: calc(100% + 2 * var(--reader-gutter));
+    margin-inline: calc(-1 * var(--reader-gutter));
+  }
+
+  .ownImage {
+    width: 100%;
+    border-radius: 0;
+  }
+
+  .body figure img {
+    width: calc(100% + 2 * var(--reader-gutter));
+    max-width: none;
+    margin-inline: calc(-1 * var(--reader-gutter));
+    border-radius: 0;
+  }
 }

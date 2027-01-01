@@ -15,6 +15,9 @@
   --note-bg: #fff3b0;
   --note-text: #3b3000;
   --card-shadow: none;
+  /* The category label */
+  --label: #007aff;
+  --label-soft: rgba(0, 122, 255, 0.1);
   /* Running text and headlines; both come with Apple devices */
   --serif: Charter, 'Bitstream Charter', Georgia, serif;
   --serif-headline: Georgia, 'Times New Roman', serif;
@@ -34,6 +37,8 @@
     --text-tertiary: #6e6b67;
     --accent: #5a97c7;
     --accent-soft: rgba(90, 151, 199, 0.18);
+    --label: #0a84ff;
+    --label-soft: rgba(10, 132, 255, 0.18);
     --danger: #ff453a;
     --note-bg: #5a4a10;
     --note-text: #fff4c2;
@@ -57,6 +62,8 @@
   --text-tertiary: #6e6b67;
   --accent: #5a97c7;
   --accent-soft: rgba(90, 151, 199, 0.18);
+  --label: #0a84ff;
+  --label-soft: rgba(10, 132, 255, 0.18);
   --danger: #ff453a;
   --note-bg: #5a4a10;
   --note-text: #fff4c2;

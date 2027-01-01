@@ -22,14 +22,17 @@ struct ItemRow: View {
     private var prefs: ReaderPrefs { ReaderPrefs(json: settings) }
 
     var body: some View {
-        // Like a newspaper front: label, headline, standfirst, picture, and the source at the foot.
+        // Label, headline, picture, standfirst, and the source at the foot.
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 if let category = item.category {
                     Button { onCategory(category) } label: {
-                        Text(category.uppercased()).font(.caption.weight(.bold)).kerning(1)
+                        Text(category).font(.footnote.weight(.medium))
                     }
-                    .foregroundStyle(Theme.ink)
+                    .foregroundStyle(.blue)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 3)
+                    .background(Color.blue.opacity(0.12), in: Capsule())
                 }
                 Spacer()
                 Text(rowDate.string(from: item.createdAt))
@@ -40,8 +43,8 @@ struct ItemRow: View {
                 .font(prefs.headline(21 * unit))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(4)
+            picture
             if item.kind != "link" {
-                picture
                 if let note = item.notes.first {
                     Text(note.text)
                         .font(prefs.text(16 * unit))
@@ -58,7 +61,6 @@ struct ItemRow: View {
                     .lineSpacing(prefs.leading.spacing)
                     .foregroundStyle(Theme.inkSecondary)
             }
-            if item.kind == "link" { picture }
             if item.kind != "note", item.status == "pending" {
                 Label { Text("Wordt verwerkt...") } icon: { ProgressView() }
                     .font(.footnote)
@@ -94,7 +96,9 @@ struct ItemRow: View {
 
     @ViewBuilder private var picture: some View {
         if let url = item.imageURL(base: client.baseURL) {
+            // Over the card's padding, from edge to edge.
             ItemImage(url: url, client: client)
+                .padding(.horizontal, -16)
         }
     }
 
@@ -126,7 +130,7 @@ private struct ItemImage: View {
                         Image(uiImage: image).resizable().scaledToFill()
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 2))
+                .clipped()
                 .contentShape(Rectangle())
                 .accessibilityHidden(true)
                 .task(id: url) {

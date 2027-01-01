@@ -18,3 +18,23 @@ func isLoadFailure(_ error: Error) -> Bool {
     if error.domain == NSURLErrorDomain, error.code == NSURLErrorCancelled { return false }
     return !(error.domain == "WebKitErrorDomain" && error.code == 102)
 }
+
+/// Presses "Koppel dit apparaat" in the app's own login window, so that signing in is enough. The button is there
+/// so that no other app can pair unnoticed; this only answers the request this app made itself.
+func autoPairScript(challenge: String) -> String {
+    """
+    (() => {
+      let tries = 0
+      const timer = setInterval(() => {
+        if (++tries > 600) clearInterval(timer)
+        if (location.pathname !== '/iphone-koppelen') return
+        if (new URLSearchParams(location.search).get('challenge') !== '\(challenge)') return
+        const button = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Koppel dit apparaat'))
+        // Before React has taken over the page, a press does nothing.
+        if (!button || !Object.keys(button).some(key => key.startsWith('__reactProps'))) return
+        clearInterval(timer)
+        button.click()
+      }, 200)
+    })()
+    """
+}

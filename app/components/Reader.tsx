@@ -591,33 +591,33 @@ export default function Reader({
         </div>
       </div>
       <article className={styles.article} onClick={onArticleClick}>
-        {!own && link.imageUrl && (
-          // The card's remote og:image; hidden when it fails to load (e.g. hotlinking blocked).
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={link.imageUrl}
-            alt=""
-            className={styles.thumbnail}
-            referrerPolicy="no-referrer"
-            onError={(event) => {
-              event.currentTarget.hidden = true;
-            }}
-          />
-        )}
         {labels && <div className={styles.labels}>{labels}</div>}
         <header className={styles.header}>
           <h1 id="reader-title" className={styles.title}>
             {link.title ?? domain}
           </h1>
+          {!own && link.imageUrl && (
+            // The card's remote og:image; hidden when it fails to load (e.g. hotlinking blocked).
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={link.imageUrl}
+              alt=""
+              className={styles.thumbnail}
+              referrerPolicy="no-referrer"
+              onError={(event) => {
+                event.currentTarget.hidden = true;
+              }}
+            />
+          )}
+          {own && link.imageUrl && (
+            // A real button: iOS Safari only delivers taps to buttons and links.
+            <button type="button" className={styles.ownImageButton} aria-label="Afbeelding op volledig scherm bekijken" onClick={() => setZoomed(true)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={link.imageUrl} alt="" className={styles.ownImage} />
+            </button>
+          )}
           <p className={styles.meta}>{meta.join(' · ')}</p>
         </header>
-        {own && link.imageUrl && (
-          // A real button: iOS Safari only delivers taps to buttons and links.
-          <button type="button" className={styles.ownImageButton} aria-label="Afbeelding op volledig scherm bekijken" onClick={() => setZoomed(true)}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={link.imageUrl} alt="" className={styles.ownImage} />
-          </button>
-        )}
         {!own && notes.length > 0 && (
           <section className={styles.notes} aria-labelledby="reader-notes-title">
             <h2 id="reader-notes-title" className={styles.notesTitle}>
