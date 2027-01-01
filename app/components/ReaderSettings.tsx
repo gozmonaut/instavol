@@ -4,7 +4,9 @@ import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'rea
 import styles from './Reader.module.css';
 
 // Steps of the size slider, on top of the iPhone text size
-export const sizeSteps = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2];
+export const sizeSteps = [0.85, 0.92, 1, 1.07, 1.15, 1.22, 1.3, 1.4, 1.5, 1.62, 1.75, 1.87, 2];
+// The wider steps of before; settings saved then hold a place in this list as `size`.
+const earlierSteps = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2];
 
 export type ReaderSettings = {
   size: number; // index into sizeSteps
@@ -17,7 +19,7 @@ export type ReaderSettings = {
 };
 
 export const defaultSettings: ReaderSettings = {
-  size: 1,
+  size: 2,
   font: 'serif',
   leading: 'normal',
   spacing: 'normal',
@@ -61,9 +63,11 @@ const storageKey = 'instavol.reader';
 
 export function loadSettings(): ReaderSettings {
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}') as Partial<ReaderSettings>;
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}') as Partial<ReaderSettings> & { step?: number };
     const settings = { ...defaultSettings };
-    if (Number.isInteger(saved.size) && sizeSteps[saved.size!] !== undefined) settings.size = saved.size!;
+    if (Number.isInteger(saved.step) && sizeSteps[saved.step!] !== undefined) settings.size = saved.step!;
+    else if (Number.isInteger(saved.size) && earlierSteps[saved.size!] !== undefined)
+      settings.size = sizeSteps.indexOf(earlierSteps[saved.size!]);
     for (const key of Object.keys(choices) as ChoiceKey[]) {
       if (choices[key].some(([value]) => value === saved[key])) {
         (settings[key] as string) = saved[key] as string;
@@ -77,14 +81,17 @@ export function loadSettings(): ReaderSettings {
 }
 
 export function saveSettings(settings: ReaderSettings) {
+  // The size is stored as `step`, so that it is not mistaken for a place in the earlier list.
+  const { size, ...rest } = settings;
+  const stored = { ...rest, step: size };
   try {
-    localStorage.setItem(storageKey, JSON.stringify(settings));
+    localStorage.setItem(storageKey, JSON.stringify(stored));
   } catch {
     // Private browsing or blocked storage: the choice just isn't remembered
   }
   window.dispatchEvent(new Event(changeEvent));
   // In the iOS app the cards are drawn by the app itself, which follows the same choice.
-  (window as AppWindow).webkit?.messageHandlers?.instavol?.postMessage({ type: 'settings', settings });
+  (window as AppWindow).webkit?.messageHandlers?.instavol?.postMessage({ type: 'settings', settings: stored });
 }
 
 type AppWindow = Window & { webkit?: { messageHandlers?: { instavol?: { postMessage: (message: unknown) => void } } } };

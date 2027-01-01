@@ -13,7 +13,7 @@
   --reader-scale: 1;
   --reader-font: var(--serif);
   --reader-headline: var(--serif-headline);
-  --reader-ink: #333333;
+  --reader-ink: var(--body-ink);
   --reader-leading: 1.45;
   --reader-width: 680px;
   --reader-gutter: 20px;
@@ -92,7 +92,7 @@
 }
 
 .reader[data-theme='dark'] {
-  --reader-ink: #d3d0ca;
+  --reader-ink: #ffffff;
   color-scheme: dark;
   --surface: #181818;
   --bar: rgba(13, 13, 13, 0.84);

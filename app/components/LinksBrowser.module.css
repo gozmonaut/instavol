@@ -1528,12 +1528,13 @@
 
 .page .cardTitle {
   font-family: var(--card-headline);
-  font-size: calc(22rem / 17 * var(--reader-scale, 1));
+  /* Title and text as large as in the article (Reader.module.css) */
+  font-size: calc(32rem / 17 * var(--reader-scale, 1));
 }
 
 .page .summary {
   font-family: var(--card-font);
-  font-size: calc(17rem / 17 * var(--reader-scale, 1));
+  font-size: calc(20rem / 17 * var(--reader-scale, 1));
   line-height: var(--card-leading);
 }
 

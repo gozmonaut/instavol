@@ -40,14 +40,14 @@ struct ItemRow: View {
                     .foregroundStyle(Theme.inkSecondary)
             }
             Text(item.name)
-                .font(prefs.headline(21 * unit))
+                .font(prefs.headline(32 * unit))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(4)
             picture
             if item.kind != "link" {
                 if let note = item.notes.first {
                     Text(note.text)
-                        .font(prefs.text(16 * unit))
+                        .font(prefs.text(20 * unit))
                         .foregroundStyle(Theme.ink)
                         .lineLimit(6)
                         .padding(10)
@@ -57,7 +57,7 @@ struct ItemRow: View {
             }
             if item.status == "done", let summary = item.summary {
                 Text(summary)
-                    .font(prefs.text(16 * unit))
+                    .font(prefs.text(20 * unit))
                     .lineSpacing(prefs.leading.spacing)
                     .foregroundStyle(Theme.inkSecondary)
             }

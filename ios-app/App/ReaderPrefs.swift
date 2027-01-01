@@ -4,7 +4,9 @@ import SwiftUI
 struct ReaderPrefs: Equatable {
     static let key = "readerSettings"
     /// The steps of the size slider, as on the website.
-    static let sizes: [Double] = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2]
+    static let sizes: [Double] = [0.85, 0.92, 1, 1.07, 1.15, 1.22, 1.3, 1.4, 1.5, 1.62, 1.75, 1.87, 2]
+    /// The wider steps of before; settings saved then hold a place in this list as "size".
+    private static let earlierSizes: [Double] = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2]
 
     enum Typeface: String, CaseIterable {
         case serif, sans, legible
@@ -17,7 +19,7 @@ struct ReaderPrefs: Equatable {
         var spacing: Double { self == .tight ? 1 : self == .normal ? 4 : 9 }
     }
 
-    var size = 1
+    var size = 2
     var font = Typeface.serif
     var leading = Leading.normal
     var bold = false
@@ -26,7 +28,12 @@ struct ReaderPrefs: Equatable {
 
     init(json: String) {
         guard let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { return }
-        if let value = object["size"] as? Int, Self.sizes.indices.contains(value) { size = value }
+        if let value = object["step"] as? Int, Self.sizes.indices.contains(value) {
+            size = value
+        } else if let value = object["size"] as? Int, Self.earlierSizes.indices.contains(value),
+                  let place = Self.sizes.firstIndex(of: Self.earlierSizes[value]) {
+            size = place
+        }
         if let value = (object["font"] as? String).flatMap(Typeface.init) { font = value }
         if let value = (object["leading"] as? String).flatMap(Leading.init) { leading = value }
         bold = object["bold"] as? Bool ?? false
@@ -37,7 +44,7 @@ struct ReaderPrefs: Equatable {
 
     var json: String {
         var object: [String: Any] = others
-        object["size"] = size
+        object["step"] = size
         object["font"] = font.rawValue
         object["leading"] = leading.rawValue
         object["bold"] = bold

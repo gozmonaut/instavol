@@ -15,6 +15,8 @@
   --note-bg: #fff3b0;
   --note-text: #3b3000;
   --card-shadow: none;
+  /* The running text of an article */
+  --body-ink: #333333;
   /* The category label */
   --label: #007aff;
   --label-soft: rgba(0, 122, 255, 0.1);
@@ -38,6 +40,7 @@
     --accent: #5a97c7;
     --accent-soft: rgba(90, 151, 199, 0.18);
     --label: #0a84ff;
+    --body-ink: #ffffff;
     --label-soft: rgba(10, 132, 255, 0.18);
     --danger: #ff453a;
     --note-bg: #5a4a10;
@@ -63,6 +66,7 @@
   --accent: #5a97c7;
   --accent-soft: rgba(90, 151, 199, 0.18);
   --label: #0a84ff;
+  --body-ink: #ffffff;
   --label-soft: rgba(10, 132, 255, 0.18);
   --danger: #ff453a;
   --note-bg: #5a4a10;

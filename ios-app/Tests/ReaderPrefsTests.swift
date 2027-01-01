@@ -24,3 +24,13 @@ final class ReaderPrefsTests: XCTestCase {
         XCTAssertEqual(ReaderPrefs(json: #"{"size":99,"font":"comic"}"#), prefs)
     }
 }
+
+final class ReaderSizeStepTests: XCTestCase {
+    func testTheStepsAreSmallAndAnEarlierChoiceKeepsItsSize() {
+        let steps = ReaderPrefs.sizes
+        XCTAssertTrue(zip(steps, steps.dropFirst()).allSatisfy { $1 - $0 <= 0.13 })
+        XCTAssertEqual(ReaderPrefs(json: #"{"size":2}"#).scale, 1.15)
+        XCTAssertEqual(ReaderPrefs(json: ReaderPrefs(json: #"{"size":2}"#).json).scale, 1.15)
+        XCTAssertEqual(ReaderPrefs(json: #"{"step":6,"size":0}"#).scale, 1.3)
+    }
+}

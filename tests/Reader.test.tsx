@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Reader from '@/app/components/Reader';
-import { loadSettings } from '@/app/components/ReaderSettings';
+import { loadSettings, saveSettings, sizeSteps } from '@/app/components/ReaderSettings';
 import type { LinkRow } from '@/lib/schema';
 
 const link: LinkRow = {
@@ -100,7 +100,7 @@ test('an article shows no AI summary above its text', async () => {
 
 test('unreadable saved settings fall back to the defaults', () => {
   localStorage.setItem('instavol.reader', JSON.stringify({ font: 'comic', size: 99, bold: 'ja' }));
-  expect(loadSettings()).toMatchObject({ font: 'serif', size: 1, bold: false });
+  expect(loadSettings()).toMatchObject({ font: 'serif', size: 2, bold: false });
 });
 
 test('a recipe shows its ingredients as one table, with a row for each group', async () => {
@@ -366,4 +366,14 @@ test('embedded in the app: a swipe does not drag the reader', () => {
 test('the picture sits right under the title', () => {
   const { container } = render(<Reader link={{ ...link, imageUrl: 'https://a.example/p.jpg' }} domain="a.example" actions={null} onClose={vi.fn()} />);
   expect(screen.getByRole('heading', { level: 1 }).nextElementSibling).toBe(container.querySelector('img'));
+});
+
+test('the text size goes in small steps, and a size chosen before stays the same', () => {
+  expect(sizeSteps.every((step, i) => i === 0 || step - sizeSteps[i - 1] <= 0.13)).toBe(true);
+  // Saved by the earlier version: the third of seven steps, which was 115%.
+  localStorage.setItem('instavol.reader', JSON.stringify({ size: 2 }));
+  expect(sizeSteps[loadSettings().size]).toBe(1.15);
+  saveSettings({ ...loadSettings(), size: sizeSteps.indexOf(1.3) });
+  expect(sizeSteps[loadSettings().size]).toBe(1.3);
+  localStorage.clear();
 });
