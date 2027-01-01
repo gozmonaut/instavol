@@ -28,6 +28,7 @@ struct ItemListView: View {
     var body: some View {
         NavigationStack(path: $path) {
             list
+                .tint(Theme.accent)
                 // The title names the back button; on screen the logo takes its place.
                 .navigationTitle("Instavol")
                 .navigationBarTitleDisplayMode(.inline)
@@ -85,7 +86,7 @@ struct ItemListView: View {
             .listStyle(.plain)
             .listRowSpacing(0)
             .scrollContentBackground(.hidden)
-            .background(Color(.systemGroupedBackground))
+            .background(Theme.paper)
         }
         .refreshable { await model.load() }
         .overlay {
@@ -118,13 +119,14 @@ struct ItemListView: View {
                 Text(label)
                 Image(systemName: "chevron.down").imageScale(.small)
             }
-            .font(.footnote.weight(.semibold))
+            .font(.footnote.weight(.bold))
+            .kerning(1.2)
             .textCase(.uppercase)
             .padding(.vertical, 8)
             .contentShape(Rectangle())
         }
-        // Grey like on the website; a menu otherwise takes the accent colour.
-        .tint(Color(.secondaryLabel))
+        // Ink like on the website; a menu otherwise takes the accent colour.
+        .tint(Theme.ink)
         .accessibilityLabel("\(label), kies een periode")
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
@@ -142,7 +144,8 @@ struct ItemListView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: card)
+            .background(Theme.card, in: card)
+            .overlay(card.strokeBorder(Color(.separator), lineWidth: 0.5))
             .contentShape(Rectangle())
             .contentShape(.contextMenuPreview, card)
             .onTapGesture { open(item) }
@@ -163,7 +166,7 @@ struct ItemListView: View {
             .plainRow()
     }
 
-    private var card: RoundedRectangle { RoundedRectangle(cornerRadius: 16) }
+    private var card: RoundedRectangle { RoundedRectangle(cornerRadius: 6) }
 
     @ViewBuilder private func reader(_ opened: Item) -> some View {
         let item = model.item(opened.id) ?? opened

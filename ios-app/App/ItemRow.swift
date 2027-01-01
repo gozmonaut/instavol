@@ -16,65 +16,63 @@ struct ItemRow: View {
     let onTag: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        // Like a newspaper front: label, headline, standfirst, picture, and the source at the foot.
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 if let category = item.category {
-                    Button(category) { onCategory(category) }
-                        .font(.footnote.weight(.medium))
+                    Button { onCategory(category) } label: {
+                        Text(category.uppercased()).font(.caption.weight(.bold)).kerning(1)
+                    }
+                    .foregroundStyle(Theme.ink)
                 }
                 Spacer()
                 Text(rowDate.string(from: item.createdAt))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(.caption)
+                    .foregroundStyle(Theme.inkSecondary)
             }
-            HStack(alignment: .top, spacing: 12) {
-                if item.kind == "link", let url = item.imageURL(base: client.baseURL) {
-                    ItemImage(url: url, client: client)
-                        .frame(width: 80, height: 80)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(item.name).font(.headline).lineLimit(3)
-                    if !details.isEmpty {
-                        Text(details).font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-            }
+            Text(item.name)
+                .font(.system(.title3, design: .serif, weight: .bold))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(4)
             if item.kind != "link" {
-                if let url = item.imageURL(base: client.baseURL) {
-                    ItemImage(url: url, client: client)
-                        .frame(height: 180)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                }
+                picture
                 if let note = item.notes.first {
                     Text(note.text)
-                        .font(.subheadline)
+                        .font(.system(.subheadline, design: .serif))
+                        .foregroundStyle(Theme.ink)
                         .lineLimit(6)
                         .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.yellow.opacity(0.18), in: RoundedRectangle(cornerRadius: 8))
+                        .background(Color.yellow.opacity(0.18), in: RoundedRectangle(cornerRadius: 4))
                 }
             }
             if item.status == "done", let summary = item.summary {
-                Text(summary).font(.subheadline)
+                Text(summary)
+                    .font(.system(.subheadline, design: .serif))
+                    .lineSpacing(3)
+                    .foregroundStyle(Theme.inkSecondary)
             }
+            if item.kind == "link" { picture }
             if item.kind != "note", item.status == "pending" {
                 Label { Text("Wordt verwerkt...") } icon: { ProgressView() }
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.inkSecondary)
             }
             if item.kind != "note", item.status == "failed" {
                 Text("Mislukt: \(item.errorMessage ?? "onbekende fout")")
                     .font(.footnote)
                     .foregroundStyle(.red)
             }
+            if !details.isEmpty {
+                Text(details).font(.caption).foregroundStyle(Theme.inkSecondary)
+            }
             if !item.tags.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
                         ForEach(item.tags, id: \.self) { tag in
                             Button(tag) { onTag(tag) }
-                                .font(.footnote.weight(.medium))
-                                .foregroundStyle(.secondary)
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(Theme.inkSecondary)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 4)
                                 .background(Color(.tertiarySystemFill), in: Capsule())
@@ -86,6 +84,12 @@ struct ItemRow: View {
         // Several buttons in one list row: without this a tap presses all of them.
         .buttonStyle(.borderless)
         .padding(.vertical, 4)
+    }
+
+    @ViewBuilder private var picture: some View {
+        if let url = item.imageURL(base: client.baseURL) {
+            ItemImage(url: url, client: client)
+        }
     }
 
     private var details: String {
@@ -104,18 +108,30 @@ private struct ItemImage: View {
     let url: URL
     let client: APIClient
     @State private var image: UIImage?
+    @State private var failed = false
 
     var body: some View {
-        Color(.tertiarySystemFill)
-            .overlay {
-                if let image {
-                    Image(uiImage: image).resizable().scaledToFill()
+        // A picture that cannot be fetched takes no room, as on the website.
+        if !failed {
+            Color(.tertiarySystemFill)
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .overlay {
+                    if let image {
+                        Image(uiImage: image).resizable().scaledToFill()
+                    }
                 }
-            }
-            .clipped()
-            .accessibilityHidden(true)
-            .task(id: url) {
-                if let data = try? await client.data(for: url) { image = UIImage(data: data) }
-            }
+                .clipShape(RoundedRectangle(cornerRadius: 2))
+                .contentShape(Rectangle())
+                .accessibilityHidden(true)
+                .task(id: url) {
+                    do {
+                        image = UIImage(data: try await client.data(for: url))
+                        failed = image == nil
+                    } catch {
+                        // Scrolled away before it arrived: try again next time.
+                        failed = !Task.isCancelled
+                    }
+                }
+        }
     }
 }
