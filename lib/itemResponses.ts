@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createImageItem, createNoteItem, ItemInputError } from '@/lib/createItem';
+import { addGroupPhoto, createImageItem, createNoteItem, ItemInputError } from '@/lib/createItem';
 import type { LinkRow } from '@/lib/schema';
 
 function created(row: LinkRow): Response {
@@ -18,6 +18,7 @@ export function isMultipart(request: Request): boolean {
 }
 
 // multipart/form-data with a `file` (and optionally a `title`): a screenshot or other image.
+// With an `itemId` and `photoId` it is one of several photos saved together (see addGroupPhoto).
 export async function imageResponse(request: Request, userId: string): Promise<Response> {
   let form: FormData;
   try {
@@ -32,12 +33,13 @@ export async function imageResponse(request: Request, userId: string): Promise<R
   }
 
   try {
+    const input = { bytes: Buffer.from(await file.arrayBuffer()), mime: file.type, title: form.get('title') };
+    const itemId = form.get('itemId');
+    const photoId = form.get('photoId');
     return created(
-      await createImageItem(userId, {
-        bytes: Buffer.from(await file.arrayBuffer()),
-        mime: file.type,
-        title: form.get('title'),
-      }),
+      itemId !== null || photoId !== null
+        ? await addGroupPhoto(userId, { ...input, itemId, photoId })
+        : await createImageItem(userId, input),
     );
   } catch (error) {
     return failure(error);

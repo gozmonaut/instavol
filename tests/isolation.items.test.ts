@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { DELETE as deleteImage, GET as getImage, POST as postImage } from '@/app/api/links/[id]/image/route';
+import { GET as getPhoto } from '@/app/api/links/[id]/photos/[photoId]/route';
 import { PATCH as patchLink } from '@/app/api/links/[id]/route';
 import { POST as postLink } from '@/app/api/links/route';
 import { POST as share } from '@/app/api/share/route';
@@ -143,4 +144,29 @@ test('a picture shared from the share menu goes to the owner of the token', asyn
   });
   expect(res.status).toBe(201);
   expect((await res.json()).userId).toBe('user-b');
+});
+
+const ITEM_ID = 'aaaaaaaa-0000-4000-8000-000000000001';
+const PHOTO_ID = 'bbbbbbbb-0000-4000-8000-000000000001';
+const photoParams = (id: string, photoId: string) => ({ params: Promise.resolve({ id, photoId }) });
+const openPhoto = (photoId = PHOTO_ID) => getPhoto(new Request('https://x/api'), photoParams(ITEM_ID, photoId));
+
+test('a photo of a collage is only for its owner', async () => {
+  await postLink(upload({ itemId: ITEM_ID, photoId: PHOTO_ID }));
+  expect((await openPhoto()).status).toBe(200);
+  expect((await openPhoto('geen-uuid')).status).toBe(404);
+  signInAs('user-b');
+  expect((await openPhoto()).status).toBe(404);
+  signInAs(null);
+  expect((await openPhoto()).status).toBe(401);
+});
+
+test('a photo cannot be added to someone else\'s collage', async () => {
+  await postLink(upload({ itemId: ITEM_ID, photoId: PHOTO_ID }));
+  const [before] = await db.select().from(links).where(eq(links.id, ITEM_ID));
+  signInAs('user-b');
+  const res = await postLink(upload({ itemId: ITEM_ID, photoId: 'bbbbbbbb-0000-4000-8000-000000000002' }));
+  expect(res.status).toBe(400);
+  const [after] = await db.select().from(links).where(eq(links.id, ITEM_ID));
+  expect(after).toEqual(before);
 });

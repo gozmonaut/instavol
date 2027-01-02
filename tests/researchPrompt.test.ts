@@ -15,6 +15,7 @@ const article: LinkRow = {
   notes: [],
   highlights: [],
   imageUrl: null,
+  photoUrls: [],
   byline: null,
   publishedAt: null,
   readingMinutes: null,

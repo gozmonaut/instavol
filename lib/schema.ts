@@ -37,6 +37,8 @@ export const links = pgTable(
     highlights: jsonb('highlights').$type<LinkHighlight[]>().notNull().default(sql`'[]'::jsonb`),
     errorMessage: text('error_message'),
     imageUrl: text('image_url'),
+    // The addresses of all photos of a collage, in order; image_url is then the first. Empty for anything else.
+    photoUrls: text('photo_urls').array().notNull().default(sql`'{}'::text[]`),
     byline: text('byline'),
     publishedAt: timestamp('published_at'),
     // Only set when the article text was saved, so it also tells whether there is a reader view.
@@ -67,6 +69,21 @@ export const linkImages = pgTable('link_images', {
   data: bytea('data').notNull(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });
+
+// The photos of a collage (see lib/photos.ts). The uploader makes up the id, so sending one again is harmless.
+export const linkPhotos = pgTable(
+  'link_photos',
+  {
+    linkId: uuid('link_id')
+      .notNull()
+      .references(() => links.id, { onDelete: 'cascade' }),
+    id: uuid('id').notNull(),
+    mime: text('mime').notNull(),
+    data: bytea('data').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.linkId, table.id] })],
+);
 
 // At most one row (id 1): the password set in the app. Without it, SITE_PASSWORD is used.
 export const sitePassword = pgTable('site_password', {

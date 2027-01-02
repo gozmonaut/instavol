@@ -71,6 +71,13 @@
       "when": 1798819993035,
       "tag": "0009_pairing_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798891605990,
+      "tag": "0010_photo_groups",
+      "breakpoints": true
     }
   ]
 }
