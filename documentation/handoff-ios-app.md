@@ -23,9 +23,14 @@ Deze repo is openbaar: zet hier geen tokens, wachtwoorden of apparaatnummers in.
 - De eenmalige koppelcode is live sinds 1 januari 2027 (commit `522bab1`, migratie 0009 op productie): via `instavol://`
   gaat geen token meer, alleen een code. Op de iPhone getest: opnieuw koppelen en daarna een afbeelding bewaren.
 
+- Fotocollage (branch `feat/fotocollage`, 2 januari 2027, nog niet live): foto's die samen gedeeld worden, zijn één item met
+  een collage op de card. Artikel en volledig scherm komen van de website; die meldt met `{ type: 'fullscreen', open }` dat een foto
+  open is, waarna `ReaderScreen.swift` zijn knoppen en de terugveeg weghaalt. Volgorde bij livegang: migratie 0010, website, app.
+
 Lees verder:
 
 - Ontwerp: `documentation/superpowers/specs/2026-12-30-ios-deelmenu-extensie-design.md`
+- Fotocollage: `documentation/superpowers/specs/2027-01-02-fotocollage-design.md`
 - Bouwplan: `documentation/superpowers/plans/2026-12-30-ios-deelmenu-extensie.md`
 - Eenmalige koppelcode: `documentation/superpowers/specs/2027-01-01-eenmalige-koppelcode-design.md`
 - Bouwen en testen: `README.md`, kopje "iOS-app"
@@ -65,6 +70,10 @@ profiel dan opzij in `~/Library/Developer/Xcode/UserData/Provisioning Profiles` 
 - Een kwaadaardige app die zelf het koppelen start en zich als Instavol voordoet, wordt niet tegengehouden. Daarvoor zijn
   Universal Links nodig.
 - `tests/Reader.test.tsx` viel één keer om terwijl er zware builds naast draaiden; los daarvan slaagt hij.
+
+- Aan een bestaande collage kun je geen foto's toevoegen, verwijderen of verplaatsen. Een foto die pas bij "Opnieuw" lukt, komt
+  achteraan.
+- De card haalt de foto's van een collage in volle grootte op; er zijn geen kleinere versies.
 
 Uit de controle van fase 2, bewust nog niet opgelost:
 
