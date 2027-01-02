@@ -111,19 +111,28 @@ struct ItemActionsHost: ViewModifier {
         }
     }
 
-    /// The text, and for your own items the picture as a file.
+    /// The text, and for your own items the pictures as files. One that can't be fetched is left out.
     private func shared(_ item: Item) async -> [Any] {
         var things: [Any] = []
-        if item.kind != "link", let url = item.imageURL(base: client.baseURL),
-           let data = try? await client.data(for: url) {
-            let name = item.name.filter { $0.isLetter || $0.isNumber || " _-".contains($0) }.prefix(60)
-            let file = URL.temporaryDirectory.appending(path: "\(name.isEmpty ? "afbeelding" : String(name)).jpg")
-            if (try? data.write(to: file)) != nil { things.append(file) }
+        if item.kind != "link" {
+            let photos = item.photoURLs(base: client.baseURL)
+            for (url, name) in zip(photos, shareFileNames(for: item.name, count: photos.count)) {
+                guard let data = try? await client.data(for: url) else { continue }
+                let file = URL.temporaryDirectory.appending(path: name)
+                if (try? data.write(to: file)) != nil { things.append(file) }
+            }
         }
         let text = shareText(for: item)
         if !text.isEmpty { things.append(text) }
         return things
     }
+}
+
+/// File names for the pictures of an item; the second and later photos of a collage get a number.
+func shareFileNames(for name: String, count: Int) -> [String] {
+    let clean = name.filter { $0.isLetter || $0.isNumber || " _-".contains($0) }.prefix(60)
+    let base = clean.isEmpty ? "afbeelding" : String(clean)
+    return (0..<count).map { $0 == 0 ? "\(base).jpg" : "\(base) \($0 + 1).jpg" }
 }
 
 extension View {

@@ -36,20 +36,23 @@ struct EditNoteSheet: View {
                         .frame(minHeight: 160)
                         .onChange(of: text) { old, value in text = value.limited(to: 2000, replacing: old) }
                 }
-                Section("Afbeelding") {
-                    if let preview {
-                        Image(uiImage: preview).resizable().scaledToFit().frame(maxHeight: 180)
-                    }
-                    PhotosPicker(current.imageUrl == nil ? "Afbeelding toevoegen" : "Afbeelding vervangen",
-                                 selection: $picked, matching: .images)
-                        .disabled(isBusy)
-                    if item.kind == "note", current.imageUrl != nil {
-                        Button("Afbeelding verwijderen", role: .destructive) {
-                            Task { _ = await model.removeImage(item.id) }
+                // The photos of a collage stay as they are.
+                if current.photoURLs(base: client.baseURL).count < 2 {
+                    Section("Afbeelding") {
+                        if let preview {
+                            Image(uiImage: preview).resizable().scaledToFit().frame(maxHeight: 180)
                         }
-                        .disabled(isBusy)
+                        PhotosPicker(current.imageUrl == nil ? "Afbeelding toevoegen" : "Afbeelding vervangen",
+                                     selection: $picked, matching: .images)
+                            .disabled(isBusy)
+                        if item.kind == "note", current.imageUrl != nil {
+                            Button("Afbeelding verwijderen", role: .destructive) {
+                                Task { _ = await model.removeImage(item.id) }
+                            }
+                            .disabled(isBusy)
+                        }
+                        if isBusy { ProgressView() }
                     }
-                    if isBusy { ProgressView() }
                 }
             }
             .navigationTitle("Bewerken")

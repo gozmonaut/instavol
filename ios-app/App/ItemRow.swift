@@ -95,7 +95,11 @@ struct ItemRow: View {
     }
 
     @ViewBuilder private var picture: some View {
-        if let url = item.imageURL(base: client.baseURL) {
+        let photos = item.photoURLs(base: client.baseURL)
+        if photos.count > 1 {
+            CollageView(collage: Collage(photos), client: client)
+                .padding(.horizontal, -16)
+        } else if let url = photos.first {
             // Over the card's padding, from edge to edge.
             ItemImage(url: url, client: client)
                 .padding(.horizontal, -16)
@@ -114,17 +118,18 @@ struct ItemRow: View {
 }
 
 /// AsyncImage can't send the session, which your own pictures need.
-private struct ItemImage: View {
+struct ItemImage: View {
     let url: URL
     let client: APIClient
+    /// One of the photos of a collage: fills the room it gets, and stays grey when it cannot be fetched.
+    var isTile = false
     @State private var image: UIImage?
     @State private var failed = false
 
     var body: some View {
         // A picture that cannot be fetched takes no room, as on the website.
-        if !failed {
-            Color(.tertiarySystemFill)
-                .aspectRatio(16 / 9, contentMode: .fit)
+        if !failed || isTile {
+            shape
                 .overlay {
                     if let image {
                         Image(uiImage: image).resizable().scaledToFill()
@@ -135,7 +140,8 @@ private struct ItemImage: View {
                 .accessibilityHidden(true)
                 .task(id: url) {
                     do {
-                        image = UIImage(data: try await client.data(for: url))
+                        let loaded = UIImage(data: try await client.data(for: url))
+                        image = isTile ? await loaded?.small() : loaded
                         failed = image == nil
                     } catch {
                         // Scrolled away before it arrived: try again next time.
@@ -143,5 +149,22 @@ private struct ItemImage: View {
                     }
                 }
         }
+    }
+
+    @ViewBuilder private var shape: some View {
+        if isTile {
+            Color(.tertiarySystemFill)
+        } else {
+            Color(.tertiarySystemFill).aspectRatio(16 / 9, contentMode: .fit)
+        }
+    }
+}
+
+private extension UIImage {
+    /// A tile needs few pixels, and a list full of whole photos takes a lot of memory.
+    func small(longestSide: CGFloat = 1000) async -> UIImage? {
+        let scale = longestSide / max(size.width, size.height, 1)
+        guard scale < 1 else { return self }
+        return await byPreparingThumbnail(ofSize: CGSize(width: size.width * scale, height: size.height * scale)) ?? self
     }
 }
