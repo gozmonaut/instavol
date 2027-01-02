@@ -13,10 +13,18 @@ enum ShareError: Error, Equatable {
     }
 }
 
+/// One of several photos saved together as one item (addGroupPhoto in lib/createItem.ts). The ids are made up
+/// here, so a photo whose answer got lost can be sent again without being saved twice.
+struct PhotoPart: Equatable {
+    let itemId: UUID
+    let photoId: UUID
+}
+
 protocol Saving {
     func saveLink(url: URL, title: String?, text: String?) async throws
     func saveNote(_ text: String) async throws
-    func saveImage(_ jpeg: Data) async throws
+    /// Without a `part` the picture is an item of its own.
+    func saveImage(_ jpeg: Data, part: PhotoPart?) async throws
 }
 
 /// Talks to Instavol's /api/share.
@@ -36,9 +44,15 @@ struct ShareClient: Saving {
         try await post(JSONEncoder().encode(["text": text]), contentType: "application/json")
     }
 
-    func saveImage(_ jpeg: Data) async throws {
+    func saveImage(_ jpeg: Data, part: PhotoPart?) async throws {
         let boundary = "instavol-\(UUID().uuidString)"
         var body = Data()
+        if let part {
+            for (name, id) in [("itemId", part.itemId), ("photoId", part.photoId)] {
+                body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n".utf8))
+                body.append(Data("\(id.uuidString.lowercased())\r\n".utf8))
+            }
+        }
         body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"afbeelding.jpg\"\r\n".utf8))
         body.append(Data("Content-Type: image/jpeg\r\n\r\n".utf8))
         body.append(jpeg)

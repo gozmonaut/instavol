@@ -13,6 +13,8 @@ final class SaveJob: ObservableObject {
     private var remainingImages: [URL] = []
     private var missingImages = 0 // never loaded, so trying again is no use
     private var imageCount = 0
+    /// Photos shared together become one item; empty for a single photo. Kept, so a retry adds to the same item.
+    private var parts: [URL: PhotoPart] = [:]
 
     init(payload: SharePayload, client: Saving, shrink: @escaping @Sendable (URL) throws -> Data = { try ImageShrinker.jpeg(from: $0) }) {
         self.payload = payload
@@ -22,6 +24,10 @@ final class SaveJob: ObservableObject {
             remainingImages = files
             missingImages = missing
             imageCount = files.count + missing
+            if files.count > 1 {
+                let itemId = UUID()
+                for file in files { parts[file] = PhotoPart(itemId: itemId, photoId: UUID()) }
+            }
         }
     }
 
@@ -49,7 +55,7 @@ final class SaveJob: ObservableObject {
             do {
                 let shrink = shrink
                 let jpeg = try await Task.detached { try shrink(file) }.value
-                try await client.saveImage(jpeg)
+                try await client.saveImage(jpeg, part: parts[file])
                 remainingImages.removeAll { $0 == file }
             } catch let error as ShareError where error == .noConnection || error == .unauthorized {
                 throw error

@@ -7,6 +7,8 @@ private final class FakeClient: Saving {
     private(set) var links: [URL] = []
     private(set) var notes: [String] = []
     private(set) var images: [String] = []
+    /// Of every attempt, also of those that fail.
+    private(set) var parts: [PhotoPart?] = []
 
     private func check() throws {
         if let error, links.count + notes.count + images.count >= failAfter { throw error }
@@ -14,7 +16,11 @@ private final class FakeClient: Saving {
 
     func saveLink(url: URL, title: String?, text: String?) async throws { try check(); links.append(url) }
     func saveNote(_ text: String) async throws { try check(); notes.append(text) }
-    func saveImage(_ jpeg: Data) async throws { try check(); images.append(String(decoding: jpeg, as: UTF8.self)) }
+    func saveImage(_ jpeg: Data, part: PhotoPart?) async throws {
+        parts.append(part)
+        try check()
+        images.append(String(decoding: jpeg, as: UTF8.self))
+    }
 }
 
 private final class Unreadable: @unchecked Sendable { var names: Set<String> = [] }
@@ -75,6 +81,32 @@ final class SaveJobTests: XCTestCase {
         await job.run()
         XCTAssertEqual(client.images, ["1"])
         XCTAssertEqual(job.state, .failed("Geen verbinding met Instavol. 1 van 3 foto's bewaard."))
+    }
+
+    func testPhotosSharedTogetherBecomeOneItem() async {
+        await job(.images(photos)).run()
+        XCTAssertEqual(client.parts.count, 3)
+        XCTAssertEqual(Set(client.parts.map { $0?.itemId }).count, 1)
+        XCTAssertNotNil(client.parts[0])
+        XCTAssertEqual(Set(client.parts.map { $0?.photoId }).count, 3)
+    }
+
+    func testASinglePhotoIsAnItemOfItsOwn() async {
+        await job(.images(Array(photos.prefix(1)))).run()
+        XCTAssertEqual(client.parts, [nil])
+    }
+
+    func testRetryingSendsTheSamePhotoOfTheSameItem() async {
+        client.error = .noConnection
+        client.failAfter = 1
+        let job = job(.images(photos))
+        await job.run()
+        client.error = nil
+        await job.run()
+        XCTAssertEqual(job.state, .saved)
+        XCTAssertEqual(client.parts.count, 4)
+        XCTAssertEqual(client.parts[2], client.parts[1])
+        XCTAssertEqual(Set(client.parts.map { $0?.itemId }).count, 1)
     }
 
     func testRevokedTokenStopsAtTheFirstPhoto() async {

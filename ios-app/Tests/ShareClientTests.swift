@@ -72,12 +72,21 @@ final class ShareClientTests: XCTestCase {
     }
 
     func testImageIsAFormUpload() async throws {
-        try await client.saveImage(Data("JPEGDATA".utf8))
+        try await client.saveImage(Data("JPEGDATA".utf8), part: nil)
         let type = try XCTUnwrap(StubProtocol.request?.value(forHTTPHeaderField: "Content-Type"))
         let boundary = try XCTUnwrap(type.components(separatedBy: "multipart/form-data; boundary=").last)
         let expected = "--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"afbeelding.jpg\"\r\n"
             + "Content-Type: image/jpeg\r\n\r\nJPEGDATA\r\n--\(boundary)--\r\n"
         XCTAssertEqual(String(decoding: StubProtocol.body, as: UTF8.self), expected)
+    }
+
+    func testAPhotoOfACollageCarriesItsIds() async throws {
+        let part = PhotoPart(itemId: UUID(), photoId: UUID())
+        try await client.saveImage(Data("JPEGDATA".utf8), part: part)
+        let body = String(decoding: StubProtocol.body, as: UTF8.self)
+        XCTAssertTrue(body.contains("name=\"itemId\"\r\n\r\n\(part.itemId.uuidString.lowercased())\r\n--"))
+        XCTAssertTrue(body.contains("name=\"photoId\"\r\n\r\n\(part.photoId.uuidString.lowercased())\r\n--"))
+        XCTAssertTrue(body.contains("name=\"file\"; filename=\"afbeelding.jpg\""))
     }
 
     func testAnswersBecomeErrors() async {
