@@ -101,7 +101,7 @@ final class ShareClientTests: XCTestCase {
 
     func testMessages() {
         XCTAssertEqual(ShareError.noConnection.message, "Geen verbinding met Instavol.")
-        XCTAssertEqual(ShareError.unauthorized.message, "Koppeling verlopen. Koppel opnieuw in de app.")
+        XCTAssertEqual(ShareError.unauthorized.message, "Koppeling verlopen. Log in de app uit en weer in.")
         XCTAssertEqual(ShareError.rejected.message, "Dit kan Instavol niet bewaren.")
         XCTAssertEqual(ShareError.failed.message, "Bewaren is niet gelukt.")
     }

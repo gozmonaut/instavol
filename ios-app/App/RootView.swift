@@ -11,6 +11,8 @@ struct RootView: View {
     @State private var error: String?
     @State private var showsSignOut = false
     @State private var isOffline = false
+    /// The pairing page is out of sight while the app presses its button.
+    @State private var coversPairing = false
 
     private let baseURL = AppConfig.baseURL
 
@@ -36,7 +38,7 @@ struct RootView: View {
             login
         case .signedIn:
             // With a session that is still valid, the login window opens right on the pairing page.
-            ItemListView(client: client, onSessionEnded: showLogin, onPairAgain: showLogin,
+            ItemListView(client: client, onSessionEnded: showLogin,
                          onSignOut: { Task { await signOut() } })
         }
     }
@@ -50,10 +52,26 @@ struct RootView: View {
                 // Not after a failed attempt: that would keep trying on its own.
                 autoPair: error == nil ? secret.challenge : nil,
                 onPaired: { callback in Task { await pair(callback) } },
-                onPage: { showsSignOut = $0.path() == "/geen-toegang" },
+                onPage: {
+                    showsSignOut = $0.path() == "/geen-toegang"
+                    coversPairing = coversPairingPage($0, autoPairs: error == nil)
+                },
                 onFailed: { isOffline = true }
             )
             .id(attempt)
+            .overlay {
+                if coversPairing {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Theme.paper)
+                }
+            }
+            // Should the press not work after all, the page and its button come back.
+            .task(id: coversPairing) {
+                guard coversPairing else { return }
+                try? await Task.sleep(for: .seconds(10))
+                if !Task.isCancelled { coversPairing = false }
+            }
             .overlay {
                 if isOffline {
                     ContentUnavailableView {
@@ -93,6 +111,7 @@ struct RootView: View {
         attempt += 1
         showsSignOut = false
         isOffline = false
+        coversPairing = false
         phase = .signedOut
     }
 

@@ -6,7 +6,7 @@ enum ShareError: Error, Equatable {
     var message: String {
         switch self {
         case .noConnection: "Geen verbinding met Instavol."
-        case .unauthorized: "Koppeling verlopen. Koppel opnieuw in de app."
+        case .unauthorized: "Koppeling verlopen. Log in de app uit en weer in."
         case .rejected: "Dit kan Instavol niet bewaren."
         case .failed: "Bewaren is niet gelukt."
         }

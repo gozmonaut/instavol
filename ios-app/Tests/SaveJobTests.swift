@@ -82,7 +82,7 @@ final class SaveJobTests: XCTestCase {
         client.failAfter = 0
         let job = job(.images(photos))
         await job.run()
-        XCTAssertEqual(job.state, .failed("Koppeling verlopen. Koppel opnieuw in de app."))
+        XCTAssertEqual(job.state, .failed("Koppeling verlopen. Log in de app uit en weer in."))
     }
 
     func testPhotosThatNeverLoadedAreReported() async {

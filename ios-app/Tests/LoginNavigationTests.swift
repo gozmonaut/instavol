@@ -26,6 +26,23 @@ final class LoginNavigationTests: XCTestCase {
     }
 }
 
+final class PairingCoverTests: XCTestCase {
+    private func covers(_ path: String, autoPairs: Bool = true) -> Bool {
+        coversPairingPage(URL(string: "https://instavol.example/\(path)")!, autoPairs: autoPairs)
+    }
+
+    func testThePairingPageIsCoveredWhileTheAppPressesItsButton() {
+        XCTAssertTrue(covers("iphone-koppelen?apparaat=iphone&challenge=abc"))
+    }
+
+    func testEverythingTheUserHasToDoStaysInSight() {
+        XCTAssertFalse(covers("login"))
+        XCTAssertFalse(covers("geen-toegang"))
+        // After a failed attempt the button is the user's again.
+        XCTAssertFalse(covers("iphone-koppelen?challenge=abc", autoPairs: false))
+    }
+}
+
 final class LoadFailureTests: XCTestCase {
     func testOnlyRealFailuresCount() {
         XCTAssertTrue(isLoadFailure(URLError(.notConnectedToInternet)))

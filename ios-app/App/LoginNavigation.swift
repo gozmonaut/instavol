@@ -19,6 +19,11 @@ func isLoadFailure(_ error: Error) -> Bool {
     return !(error.domain == "WebKitErrorDomain" && error.code == 102)
 }
 
+/// The app presses the button on the pairing page itself, so there is nothing for the user to see there.
+func coversPairingPage(_ url: URL, autoPairs: Bool) -> Bool {
+    autoPairs && url.path() == "/iphone-koppelen"
+}
+
 /// Presses "Koppel dit apparaat" in the app's own login window, so that signing in is enough. The button is there
 /// so that no other app can pair unnoticed; this only answers the request this app made itself.
 func autoPairScript(challenge: String) -> String {

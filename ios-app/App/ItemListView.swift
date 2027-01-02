@@ -3,7 +3,6 @@ import SwiftUI
 struct ItemListView: View {
     let client: APIClient
     let onSessionEnded: () -> Void
-    let onPairAgain: () -> Void
     let onSignOut: () -> Void
 
     @State private var model: ListModel
@@ -15,11 +14,9 @@ struct ItemListView: View {
     @State private var showsTextSettings = false
     @Environment(\.scenePhase) private var scenePhase
 
-    init(client: APIClient, onSessionEnded: @escaping () -> Void, onPairAgain: @escaping () -> Void,
-         onSignOut: @escaping () -> Void) {
+    init(client: APIClient, onSessionEnded: @escaping () -> Void, onSignOut: @escaping () -> Void) {
         self.client = client
         self.onSessionEnded = onSessionEnded
-        self.onPairAgain = onPairAgain
         self.onSignOut = onSignOut
         _model = State(initialValue: ListModel(source: client))
     }
@@ -205,8 +202,6 @@ struct ItemListView: View {
                     ForEach(Appearance.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.menu)
-                // The way out when the share menu says that the pairing has expired.
-                Button("Koppel opnieuw", action: onPairAgain)
                 Button("Uitloggen", role: .destructive) { confirmsSignOut = true }
             } label: {
                 Label("Instellingen", systemImage: "gearshape")

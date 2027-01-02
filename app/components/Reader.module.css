@@ -1013,6 +1013,11 @@
   font-weight: 400;
 }
 
+/* The app slides its own screen in; a second slide of the page would look like loading twice. */
+.reader[data-embedded] {
+  animation: none;
+}
+
 /* The iOS app draws these buttons itself and presses the hidden ones */
 .reader[data-embedded] .bar {
   visibility: hidden;
