@@ -83,4 +83,17 @@ final class ReaderScreenTests: XCTestCase {
         try await wait("the buttons to come back") { !navigation.isNavigationBarHidden }
         XCTAssertEqual(canSwipeBack(navigation), before)
     }
+
+    /// iOS can drop the page to save memory while the app is in the background.
+    func testAPageThatIsGoneLoadsAgainAndBringsTheButtonsBack() async throws {
+        let (navigation, page) = try await openReader()
+        _ = try await page.evaluateJavaScript("window.old = true; 0")
+        try await say(open: true, in: page)
+        try await wait("the buttons to go") { navigation.isNavigationBarHidden }
+        page.navigationDelegate?.webViewWebContentProcessDidTerminate?(page)
+        try await wait("the buttons to come back") { !navigation.isNavigationBarHidden }
+        try await wait("the page to load") { !page.isLoading }
+        let isOld = try await page.evaluateJavaScript("window.old === true") as? Bool
+        XCTAssertEqual(isOld, false, "the page was not loaded again")
+    }
 }

@@ -153,8 +153,10 @@ private struct ReaderWebView: UIViewRepresentable {
             parent.onFullscreen(false)
         }
 
+        /// With this method here, WebKit leaves loading the page again to us.
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
             parent.onFullscreen(false)
+            webView.reload()
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
