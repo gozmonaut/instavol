@@ -10,10 +10,15 @@ type AppWindow = Window & {
   webkit?: { messageHandlers?: { instavol?: { postMessage: (message: AppMessage) => void } } };
 };
 
-type AppMessage = { type: 'changed' | 'unauthorized' };
+type AppMessage = { type: 'changed' | 'unauthorized' } | { type: 'fullscreen'; open: boolean };
 
-function tellApp(type: AppMessage['type']) {
-  (window as AppWindow).webkit?.messageHandlers?.instavol?.postMessage({ type });
+function tellApp(message: AppMessage) {
+  (window as AppWindow).webkit?.messageHandlers?.instavol?.postMessage(message);
+}
+
+// The app then hides its own buttons above the article and holds back its back swipe.
+function tellFullscreen(open: boolean) {
+  tellApp({ type: 'fullscreen', open });
 }
 
 const subscribe = () => () => {};
@@ -37,7 +42,7 @@ export default function EmbeddedReader({ link: initial }: { link: LinkRow }) {
     const original = window.fetch;
     window.fetch = async (...args) => {
       const response = await original(...args);
-      if (response.status === 401) tellApp('unauthorized');
+      if (response.status === 401) tellApp({ type: 'unauthorized' });
       return response;
     };
     return () => {
@@ -48,7 +53,7 @@ export default function EmbeddedReader({ link: initial }: { link: LinkRow }) {
 
   function changed(updated: LinkRow) {
     setLink(updated);
-    tellApp('changed');
+    tellApp({ type: 'changed' });
   }
 
   return (
@@ -59,6 +64,7 @@ export default function EmbeddedReader({ link: initial }: { link: LinkRow }) {
       actions={null}
       onClose={noClose}
       onChange={changed}
+      onFullscreen={tellFullscreen}
       labels={
         Boolean(link.category || link.tags?.length) && (
           <>

@@ -101,3 +101,13 @@ test('tells the app which reading settings were chosen', async () => {
   expect(postMessage).toHaveBeenCalledWith({ type: 'settings', settings: expect.objectContaining({ font: 'sans' }) });
   localStorage.clear();
 });
+
+test('tells the app when a photo fills the screen', async () => {
+  const postMessage = vi.fn();
+  vi.stubGlobal('webkit', { messageHandlers: { instavol: { postMessage } } });
+  render(<EmbeddedReader link={{ ...link, kind: 'image', url: null, imageUrl: '/p/1', photoUrls: ['/p/1', '/p/2'] }} />);
+  await userEvent.click(screen.getByRole('button', { name: /^Foto 2 van 2/ }));
+  expect(postMessage).toHaveBeenLastCalledWith({ type: 'fullscreen', open: true });
+  await userEvent.click(screen.getByRole('button', { name: 'Sluiten' }));
+  expect(postMessage).toHaveBeenLastCalledWith({ type: 'fullscreen', open: false });
+});

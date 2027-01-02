@@ -378,3 +378,33 @@ test('the text size goes in small steps, and a size chosen before stays the same
   expect(sizeSteps[loadSettings().size]).toBe(1.3);
   localStorage.clear();
 });
+
+describe('a collage', () => {
+  const collage: LinkRow = { ...link, kind: 'image', url: null, title: 'Uitje', imageUrl: '/p/1', photoUrls: ['/p/1', '/p/2', '/p/3'] };
+
+  test('shows all photos below each other, and a tap opens that one fullscreen', async () => {
+    const onClose = vi.fn();
+    render(<Reader link={collage} domain="" actions={null} onClose={onClose} />);
+    for (const number of [1, 2, 3]) {
+      const button = screen.getByRole('button', { name: `Foto ${number} van 3 op volledig scherm bekijken` });
+      expect(button.querySelector('img')).toHaveAttribute('src', `/p/${number}`);
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Foto 2 van 3 op volledig scherm bekijken' }));
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByText('2 / 3')).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test('tells when a photo is open, also when the reader goes away', async () => {
+    const onFullscreen = vi.fn();
+    const { unmount } = render(<Reader link={collage} domain="" actions={null} onClose={vi.fn()} onFullscreen={onFullscreen} />);
+    expect(onFullscreen).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: /^Foto 1 van 3/ }));
+    await userEvent.keyboard('{ArrowRight}{Escape}');
+    expect(onFullscreen.mock.calls).toEqual([[true], [false]]);
+    await userEvent.click(screen.getByRole('button', { name: /^Foto 1 van 3/ }));
+    unmount();
+    expect(onFullscreen).toHaveBeenLastCalledWith(false);
+  });
+});

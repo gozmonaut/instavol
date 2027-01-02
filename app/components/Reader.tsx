@@ -1,12 +1,13 @@
 'use client';
 
-import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode, type TouchEvent } from 'react';
 import { splitIngredient } from '@/lib/recipe';
 import { applyHighlights, highlightAt, planHighlight, selectionOffsets } from '@/lib/highlights';
 import { splitNoteLinks } from '@/lib/noteLinks';
+import { itemPhotos } from '@/lib/photos';
 import type { LinkNote, LinkRow } from '@/lib/schema';
 import NoteLinkText from './NoteLinkText';
+import PhotoViewer from './PhotoViewer';
 import styles from './Reader.module.css';
 import { ReaderSettingsSheet, loadSettings, saveSettings, settingsAttributes, type ReaderSettings } from './ReaderSettings';
 
@@ -127,6 +128,7 @@ export default function Reader({
   onChange,
   onClose,
   onSwipe,
+  onFullscreen,
   embedded = false,
 }: {
   link: LinkRow;
@@ -138,6 +140,8 @@ export default function Reader({
   // While swiping back: how far the reader has gone (0 to 1, null when done) and the CSS transition
   // used for it (on `transform`), so the overview underneath can follow.
   onSwipe?: (progress: number | null, transition: string) => void;
+  // A picture was opened across the whole screen (true) or closed again (false).
+  onFullscreen?: (open: boolean) => void;
   // Shown inside the iOS app, which has its own back button and back swipe.
   embedded?: boolean;
 }) {
@@ -148,8 +152,9 @@ export default function Reader({
   const [settings, setSettings] = useState<ReaderSettings>(loadSettings);
   const [sheet, setSheet] = useState<Sheet>(null);
   const sheetRef = useRef<Sheet>(null);
-  // The picture of a note or image shown across the whole screen.
-  const [zoomed, setZoomed] = useState(false);
+  // Which picture of a note, image or collage is shown across the whole screen.
+  const [zoomedIndex, setZoomedIndex] = useState<number | null>(null);
+  const zoomed = zoomedIndex !== null;
   const zoomedRef = useRef(false);
   const [deletingNoteId, setDeletingNoteId] = useState<string | null>(null);
   const readerRef = useRef<HTMLDivElement>(null);
@@ -171,6 +176,12 @@ export default function Reader({
   useEffect(() => {
     zoomedRef.current = zoomed;
   }, [zoomed]);
+
+  useEffect(() => {
+    if (!zoomed) return;
+    onFullscreen?.(true);
+    return () => onFullscreen?.(false);
+  }, [zoomed, onFullscreen]);
 
   function changeSettings(next: ReaderSettings) {
     setSettings(next);
@@ -197,6 +208,7 @@ export default function Reader({
 
   // Notes and uploaded images are the user's own and have no saved article to fetch.
   const own = link.kind !== 'link';
+  const photos = own ? itemPhotos(link) : [];
 
   useEffect(() => {
     if (own) return;
@@ -221,7 +233,7 @@ export default function Reader({
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
       if (zoomedRef.current) {
-        setZoomed(false);
+        setZoomedIndex(null);
       } else if (sheetRef.current) {
         const button = sheetRef.current === 'note' ? noteButton : settingsButton;
         setSheet(null);
@@ -609,12 +621,28 @@ export default function Reader({
               }}
             />
           )}
-          {own && link.imageUrl && (
+          {photos.length === 1 && (
             // A real button: iOS Safari only delivers taps to buttons and links.
-            <button type="button" className={styles.ownImageButton} aria-label="Afbeelding op volledig scherm bekijken" onClick={() => setZoomed(true)}>
+            <button type="button" className={styles.ownImageButton} aria-label="Afbeelding op volledig scherm bekijken" onClick={() => setZoomedIndex(0)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={link.imageUrl} alt="" className={styles.ownImage} />
+              <img src={photos[0]} alt="" className={styles.ownImage} />
             </button>
+          )}
+          {photos.length > 1 && (
+            <div className={styles.photoStack}>
+              {photos.map((url, index) => (
+                <button
+                  key={url}
+                  type="button"
+                  className={styles.ownImageButton}
+                  aria-label={`Foto ${index + 1} van ${photos.length} op volledig scherm bekijken`}
+                  onClick={() => setZoomedIndex(index)}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt="" className={styles.ownImage} />
+                </button>
+              ))}
+            </div>
           )}
           <p className={styles.meta}>{meta.join(' · ')}</p>
         </header>
@@ -697,23 +725,8 @@ export default function Reader({
           )}
         </div>
       )}
-      {zoomed && link.imageUrl && createPortal(
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${link.title ?? 'Afbeelding'} (volledig scherm)`}
-          className={styles.zoom}
-          onClick={() => setZoomed(false)}
-        >
-          <button type="button" className={styles.zoomClose} aria-label="Sluiten" autoFocus onClick={() => setZoomed(false)}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={link.imageUrl} alt={link.title ?? ''} className={styles.zoomImg} />
-        </div>,
-        document.body,
+      {zoomedIndex !== null && photos.length > 0 && (
+        <PhotoViewer urls={photos} start={zoomedIndex} title={link.title ?? 'Afbeelding'} onClose={() => setZoomedIndex(null)} />
       )}
       {sheet === 'settings' && <ReaderSettingsSheet settings={settings} onChange={changeSettings} onClose={closeSheet} />}
       {sheet === 'note' && (
