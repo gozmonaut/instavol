@@ -1,0 +1,50 @@
+/* Takes the place and shape of .heroImage in LinksBrowser.module.css */
+.collage {
+  grid-area: media;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  width: calc(100% + 32px);
+  aspect-ratio: 16 / 9;
+  margin: 14px -16px 0;
+  overflow: hidden;
+}
+
+.collage[data-count='3'],
+.collage[data-count='4'] {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+/* Three photos: a big one on the left, two above each other on the right */
+.collage[data-count='3'] {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.collage[data-count='3'] .tile:first-child {
+  grid-row: span 2;
+}
+
+.tile {
+  position: relative;
+  min-height: 0;
+  background: var(--fill);
+}
+
+.tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.more {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(28rem / 17);
+  font-weight: 600;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.45);
+}

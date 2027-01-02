@@ -1391,3 +1391,87 @@ test('the reading settings also change the letters of the cards', async () => {
   expect(screen.getByRole('main')).toHaveAttribute('data-font', 'sans');
   localStorage.clear();
 });
+
+// Photos saved together: one item, its pictures at /p/1, /p/2 and so on.
+function collage(count: number): LinkRow {
+  const photoUrls = Array.from({ length: count }, (_, index) => `/p/${index + 1}`);
+  return { ...noteItem, id: '9', kind: 'image', title: 'Uitje', status: 'done', notes: [], imageUrl: '/p/1', photoUrls };
+}
+
+describe('a collage', () => {
+  function renderList(items: LinkRow[]) {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, json: async () => ({ links: items }) })));
+    render(<LinksBrowser initialLinks={items} />);
+  }
+
+  test.each([
+    [2, 2, null],
+    [3, 3, null],
+    [4, 4, null],
+    [5, 4, '+1'],
+    [7, 4, '+3'],
+  ])('of %i photos shows %i tiles', (count, tiles, more) => {
+    renderList([collage(count)]);
+    expect(document.querySelectorAll('li img')).toHaveLength(tiles);
+    if (more) expect(screen.getByText(more)).toBeInTheDocument();
+    else expect(screen.queryByText(/^\+\d/)).not.toBeInTheDocument();
+  });
+
+  test('a list saved before collages existed still shows its picture', () => {
+    const old = { ...collage(1) } as Partial<LinkRow>;
+    delete old.photoUrls;
+    renderList([old as LinkRow]);
+    expect(document.querySelectorAll('li img')).toHaveLength(1);
+    expect(document.querySelector('li img')).toHaveAttribute('src', '/p/1');
+  });
+
+  test('a tap on any tile opens the reader', async () => {
+    renderList([collage(3)]);
+    await userEvent.click(document.querySelectorAll('li img')[1]);
+    expect(screen.getByRole('dialog', { name: 'Uitje' })).toBeInTheDocument();
+  });
+
+  test.each([
+    [1, true],
+    [2, false],
+  ])('with %i photos can have its picture replaced: %s', async (count, replaceable) => {
+    renderList([collage(count)]);
+    await chooseAction('Bewerken', moreButton(0));
+    expect(screen.getByRole('textbox', { name: 'Naam' })).toHaveValue('Uitje');
+    expect(screen.queryByRole('button', { name: 'Afbeelding vervangen' }) !== null).toBe(replaceable);
+  });
+
+  describe('sharing', () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    beforeEach(() => {
+      share.mockClear();
+      Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+      Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'share');
+      Reflect.deleteProperty(navigator, 'canShare');
+    });
+
+    test.each([
+      ['all photos as files', null, ['Uitje.jpg', 'Uitje 2.jpg', 'Uitje 3.jpg']],
+      ['the rest when one cannot be fetched', '/p/2', ['Uitje.jpg', 'Uitje 3.jpg']],
+    ])('hands over %s', async (_name, broken, names) => {
+      const item = collage(3);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((url: string) =>
+          Promise.resolve(
+            url.startsWith('/p/')
+              ? { ok: url !== broken, blob: async () => new Blob(['x'], { type: 'image/jpeg' }) }
+              : { ok: true, json: async () => ({ links: [item] }) },
+          ),
+        ),
+      );
+      render(<LinksBrowser initialLinks={[item]} />);
+      await chooseAction('Delen', moreButton(0));
+      await waitFor(() => expect(share).toHaveBeenCalled());
+      expect(share.mock.calls[0][0].files.map((file: File) => file.name)).toEqual(names);
+    });
+  });
+});

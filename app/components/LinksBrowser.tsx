@@ -5,10 +5,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { authClient } from '@/lib/auth/client';
 import { authOutcome, failureMessage } from '@/lib/auth/outcome';
 import type { LinkRow } from '@/lib/schema';
+import { itemPhotos } from '@/lib/photos';
 import { groupByDate, TIME_ZONE } from '@/lib/dateGroups';
 import { RESEARCH_FOCUSES, buildResearchPrompt, type ResearchFocus } from '@/lib/researchPrompt';
 import { parseShareUrl } from '@/lib/shareUrl';
 import NoteLinkText from './NoteLinkText';
+import PhotoCollage from './PhotoCollage';
 import Reader from './Reader';
 import { ReaderSettingsSheet, saveSettings, settingsAttributes, useReaderSettings } from './ReaderSettings';
 import ShareTokenSheet from './ShareTokenSheet';
@@ -70,15 +72,15 @@ function NoteBody({ text }: { text: string }) {
 
 const IMAGE_EXTENSIONS: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/heic': 'heic' };
 
-// The picture of a note or image as a file, to hand to the share sheet. Never throws: null means "share without".
-async function loadShareFile(link: LinkRow): Promise<File | null> {
-  if (!link.imageUrl) return null;
+// A picture of a note or image as a file, to hand to the share sheet; the second and later photos of a collage
+// get a number in their name. Never throws: null means "share without".
+async function loadShareFile(link: LinkRow, url: string, index: number): Promise<File | null> {
   try {
-    const res = await fetch(link.imageUrl);
+    const res = await fetch(url);
     if (!res.ok) return null;
     const blob = await res.blob();
     const name = (link.title ?? 'afbeelding').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 60) || 'afbeelding';
-    return new File([blob], `${name}.${IMAGE_EXTENSIONS[blob.type] ?? 'jpg'}`, { type: blob.type });
+    return new File([blob], `${name}${index ? ` ${index + 1}` : ''}.${IMAGE_EXTENSIONS[blob.type] ?? 'jpg'}`, { type: blob.type });
   } catch {
     return null;
   }
@@ -747,12 +749,12 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
     url: string | undefined,
     id: string,
     setFeedbackId: (update: (current: string | null) => string | null) => void,
-    file?: File | null,
+    files: File[] = [],
   ) {
     if (navigator.share) {
       try {
-        if (file && navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ files: [file], ...(text && { text }) });
+        if (files.length && navigator.canShare?.({ files })) {
+          await navigator.share({ files, ...(text && { text }) });
         } else if (text) {
           // On iOS the url stays inside the text only; on a Mac it's also passed separately (see isMacDesktop).
           await navigator.share(isMacDesktop() ? { text, url } : { text });
@@ -768,25 +770,34 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
     setTimeout(() => setFeedbackId((current) => (current === id ? null : current)), COPIED_FEEDBACK_MS);
   }
 
-  // The picture of a note or image, as a file; fetched once and kept (its url changes when it is replaced).
-  function shareFileFor(link: LinkRow): Promise<File | null> {
-    if (link.kind === 'link' || !link.imageUrl) return Promise.resolve(null);
-    let file = shareFiles.current.get(link.imageUrl);
-    if (!file) {
-      file = loadShareFile(link);
-      shareFiles.current.set(link.imageUrl, file);
-    }
-    return file;
+  // The pictures of a note or image, as files; each is fetched once and kept (its url changes when it is
+  // replaced). One that can't be fetched is left out, and tried again next time.
+  async function shareFilesFor(link: LinkRow): Promise<File[]> {
+    if (link.kind === 'link') return [];
+    const files = await Promise.all(
+      itemPhotos(link).map((url, index) => {
+        let file = shareFiles.current.get(url);
+        if (!file) {
+          file = loadShareFile(link, url, index).then((loaded) => {
+            if (!loaded) shareFiles.current.delete(url);
+            return loaded;
+          });
+          shareFiles.current.set(url, file);
+        }
+        return file;
+      }),
+    );
+    return files.filter((file) => file !== null);
   }
 
-  // Opening the "..." menu already fetches the picture, so it is there when "Delen" is chosen.
+  // Opening the "..." menu already fetches the pictures, so they are there when "Delen" is chosen.
   useEffect(() => {
-    if (menuLink) void shareFileFor(menuLink);
+    if (menuLink) void shareFilesFor(menuLink);
   }, [menuLink]);
 
   async function handleShare(link: LinkRow) {
-    const file = await shareFileFor(link);
-    return shareOrCopy(buildShareText(link), link.url ?? undefined, link.id, setCopiedId, file);
+    const files = await shareFilesFor(link);
+    return shareOrCopy(buildShareText(link), link.url ?? undefined, link.id, setCopiedId, files);
   }
 
   function handleResearch(focus: ResearchFocus) {
@@ -1570,7 +1581,8 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
                         }}
                       />
                     )}
-                    {link.imageUrl && link.kind !== 'link' && (
+                    {link.kind !== 'link' && itemPhotos(link).length > 1 && <PhotoCollage urls={itemPhotos(link)} />}
+                    {link.imageUrl && link.kind !== 'link' && itemPhotos(link).length === 1 && (
                       // The user's own picture; a tap on it opens the reader, like a tap anywhere on the card.
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -2114,7 +2126,7 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
                       if (file) changeEditedImage(await prepareImage(file).then((blob) => (blob instanceof File ? blob : new File([blob], 'afbeelding.jpg', { type: blob.type }))));
                     }}
                   />
-                  {editingNote.kind !== 'link' && (
+                  {editingNote.kind !== 'link' && itemPhotos(editingNote).length < 2 && (
                     <div className={styles.noteImageRow}>
                       {editingNote.imageUrl && (
                         // eslint-disable-next-line @next/next/no-img-element
