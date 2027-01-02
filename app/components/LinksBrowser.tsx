@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { authClient } from '@/lib/auth/client';
 import { authOutcome, failureMessage } from '@/lib/auth/outcome';
 import type { LinkRow } from '@/lib/schema';
-import { itemPhotos } from '@/lib/photos';
+import { itemPhotos, MAX_PHOTOS } from '@/lib/photos';
 import { groupByDate, TIME_ZONE } from '@/lib/dateGroups';
 import { RESEARCH_FOCUSES, buildResearchPrompt, type ResearchFocus } from '@/lib/researchPrompt';
 import { parseShareUrl } from '@/lib/shareUrl';
@@ -58,6 +58,10 @@ async function prepareImage(file: File): Promise<Blob> {
     return file;
   }
 }
+
+// Photos chosen together, with the ids the server knows them by (see addGroupPhoto in lib/createItem.ts), and
+// which of them are still to be saved.
+type PhotoUpload = { itemId: string; total: number; left: { photoId: string; file: File }[] };
 
 // The text of a note on a card, in a yellow block: the first lines only; the reader shows all of it.
 function NoteBody({ text }: { text: string }) {
@@ -356,6 +360,8 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
   const [addError, setAddError] = useState<string | null>(null);
+  // Photos that could not be saved yet, for "Opnieuw".
+  const [unsavedPhotos, setUnsavedPhotos] = useState<PhotoUpload | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [tagDraft, setTagDraft] = useState('');
   const [allTags, setAllTags] = useState<string[]>([]);
@@ -717,6 +723,63 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
     } finally {
       setSaving(false);
     }
+  }
+
+  function closeAddSheet() {
+    setAddSheetOpen(false);
+    setUnsavedPhotos(null);
+  }
+
+  // One or more pictures, from the clipboard or the file picker. Several become one item.
+  function handleUploadImages(files: File[]) {
+    setUnsavedPhotos(null);
+    if (files.length === 0) return;
+    if (files.length === 1) return handleUploadImage(files[0]);
+    if (files.length > MAX_PHOTOS) {
+      setAddError(`Kies maximaal ${MAX_PHOTOS} foto's.`);
+      setAddSheetOpen(true);
+      return;
+    }
+    return uploadPhotos({
+      itemId: crypto.randomUUID(),
+      total: files.length,
+      left: files.map((file) => ({ photoId: crypto.randomUUID(), file })),
+    });
+  }
+
+  // One by one, because a request has a size limit. A photo that fails is skipped and kept for "Opnieuw".
+  async function uploadPhotos({ itemId, total, left }: PhotoUpload) {
+    setSaving(true);
+    setAddError(null);
+    setUnsavedPhotos(null);
+    const failed: PhotoUpload['left'] = [];
+    for (const photo of left) {
+      try {
+        const form = new FormData();
+        form.set('itemId', itemId);
+        form.set('photoId', photo.photoId);
+        form.set('file', await prepareImage(photo.file), photo.file.name || 'afbeelding');
+        const res = await fetch('/api/links', { method: 'POST', body: form });
+        if (!res.ok) throw new Error();
+        const item: LinkRow = await res.json();
+        // The first photo makes the item, the next ones come back with the same one.
+        setLinks((prev) =>
+          prev.some((link) => link.id === item.id) ? prev.map((link) => (link.id === item.id ? item : link)) : [item, ...prev],
+        );
+      } catch {
+        failed.push(photo);
+      }
+    }
+    setSaving(false);
+    if (failed.length === 0) {
+      setAddSheetOpen(false);
+      return;
+    }
+    const saved = total - failed.length;
+    setAddError(saved ? `${saved} van ${total} foto's bewaard.` : "De foto's konden niet bewaard worden.");
+    setUnsavedPhotos({ itemId, total, left: failed });
+    // Pasted photos are sent without the sheet, but that is where the message is.
+    setAddSheetOpen(true);
   }
 
   // A loose note without a link; the server gives it a title and category.
@@ -1384,10 +1447,10 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
                 value={q}
                 onChange={(event) => setQ(event.target.value)}
                 onPaste={(event) => {
-                  const image = Array.from(event.clipboardData.files).find((file) => file.type.startsWith('image/'));
-                  if (!image) return;
+                  const images = Array.from(event.clipboardData.files).filter((file) => file.type.startsWith('image/'));
+                  if (images.length === 0) return;
                   event.preventDefault();
-                  handleUploadImage(image);
+                  handleUploadImages(images);
                 }}
                 onKeyDown={(event) => {
                   const url = parseShareUrl(q);
@@ -1970,7 +2033,7 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
       )}
 
       {addSheetOpen && (
-        <div className={styles.sheetBackdrop} onClick={() => setAddSheetOpen(false)}>
+        <div className={styles.sheetBackdrop} onClick={closeAddSheet}>
           <div
             role="dialog"
             aria-modal="true"
@@ -1989,16 +2052,17 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
+                  multiple
                   hidden
-                  aria-label="Afbeelding kiezen"
+                  aria-label="Afbeeldingen kiezen"
                   onChange={(event) => {
-                    const file = event.target.files?.[0];
+                    const files = Array.from(event.target.files ?? []);
                     event.target.value = '';
-                    if (file) handleUploadImage(file);
+                    handleUploadImages(files);
                   }}
                 />
                 <button type="button" className={styles.pickerSave} disabled={saving} onClick={() => fileInputRef.current?.click()}>
-                  Afbeelding kiezen
+                  Afbeeldingen kiezen
                 </button>
                 <form
                   className={styles.noteForm}
@@ -2021,9 +2085,14 @@ export default function LinksBrowser({ initialLinks }: { initialLinks?: LinkRow[
                   </button>
                 </form>
                 {addError && <p role="alert">{addError}</p>}
+                {unsavedPhotos && (
+                  <button type="button" className={styles.pickerSave} disabled={saving} onClick={() => uploadPhotos(unsavedPhotos)}>
+                    Opnieuw
+                  </button>
+                )}
               </div>
             </div>
-            <button className={styles.sheetCancel} onClick={() => setAddSheetOpen(false)}>
+            <button className={styles.sheetCancel} onClick={closeAddSheet}>
               Annuleren
             </button>
           </div>

@@ -1475,3 +1475,98 @@ describe('a collage', () => {
     });
   });
 });
+
+describe('saving several photos at once', () => {
+  const files = (count: number) =>
+    Array.from({ length: count }, (_, index) => new File(['x'], `${index + 1}.jpg`, { type: 'image/jpeg' }));
+
+  // Answers like the server: photos with one itemId pile up in one item. `broken` names the files that fail.
+  function stubServer(broken: Set<string>) {
+    const sent: { name: string; itemId: string | null; photoId: string | null }[] = [];
+    const saved: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method !== 'POST') return { ok: true, json: async () => ({ links: fixture }) };
+        const form = init.body as FormData;
+        const name = (form.get('file') as File).name;
+        sent.push({ name, itemId: form.get('itemId') as string | null, photoId: form.get('photoId') as string | null });
+        if (broken.has(name)) return { ok: false, status: 500, json: async () => ({}) };
+        saved.push(`/p/${name}`);
+        return { ok: true, json: async () => ({ ...collage(1), photoUrls: [...saved], imageUrl: saved[0] }) };
+      }),
+    );
+    return sent;
+  }
+
+  async function choose(chosen: File[]) {
+    render(<LinksBrowser initialLinks={fixture} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Afbeelding of notitie toevoegen' }));
+    await userEvent.upload(screen.getByLabelText('Afbeeldingen kiezen', { selector: 'input' }), chosen);
+  }
+  const sheet = () => screen.queryByRole('dialog', { name: 'Toevoegen' });
+
+  test('makes one item of them, sent one after the other', async () => {
+    const sent = stubServer(new Set());
+    await choose(files(3));
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+    expect(sent.map((photo) => photo.name)).toEqual(['1.jpg', '2.jpg', '3.jpg']);
+    expect(new Set(sent.map((photo) => photo.itemId)).size).toBe(1);
+    expect(sent[0].itemId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(new Set(sent.map((photo) => photo.photoId)).size).toBe(3);
+    expect(screen.getAllByText('Uitje')).toHaveLength(1);
+    expect(document.querySelectorAll('li img')).toHaveLength(3);
+  });
+
+  test('a single photo is sent without ids, as before', async () => {
+    const sent = stubServer(new Set());
+    await choose(files(1));
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+    expect(sent).toEqual([{ name: '1.jpg', itemId: null, photoId: null }]);
+  });
+
+  test('also works by pasting', async () => {
+    const sent = stubServer(new Set());
+    render(<LinksBrowser initialLinks={fixture} />);
+    fireEvent.paste(screen.getByRole('searchbox'), { clipboardData: { files: files(2) } });
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[0].itemId).not.toBeNull();
+    expect(sent[1].itemId).toBe(sent[0].itemId);
+  });
+
+  test('more than ten are refused', async () => {
+    const sent = stubServer(new Set());
+    await choose(files(11));
+    expect(await screen.findByText("Kies maximaal 10 foto's.")).toBeInTheDocument();
+    expect(sent).toHaveLength(0);
+  });
+
+  test('a photo that fails does not stop the rest, and Opnieuw sends only that one', async () => {
+    const broken = new Set(['2.jpg']);
+    const sent = stubServer(broken);
+    await choose(files(3));
+    expect(await screen.findByText("2 van 3 foto's bewaard.")).toBeInTheDocument();
+    broken.clear();
+    await userEvent.click(screen.getByRole('button', { name: 'Opnieuw' }));
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+    expect(sent).toHaveLength(4);
+    expect(sent[3]).toEqual(sent[1]);
+  });
+
+  test('when pasted photos all fail, the sheet opens to say so', async () => {
+    stubServer(new Set(['1.jpg', '2.jpg']));
+    render(<LinksBrowser initialLinks={fixture} />);
+    fireEvent.paste(screen.getByRole('searchbox'), { clipboardData: { files: files(2) } });
+    expect(await screen.findByText("De foto's konden niet bewaard worden.")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Opnieuw' })).toBeInTheDocument();
+  });
+
+  test('closing the sheet forgets what was left', async () => {
+    stubServer(new Set(['2.jpg']));
+    await choose(files(2));
+    await screen.findByText("1 van 2 foto's bewaard.");
+    await userEvent.click(within(sheet()!.parentElement!).getByRole('button', { name: 'Annuleren' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Afbeelding of notitie toevoegen' }));
+    expect(screen.queryByRole('button', { name: 'Opnieuw' })).not.toBeInTheDocument();
+  });
+});
