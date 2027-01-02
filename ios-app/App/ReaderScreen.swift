@@ -29,11 +29,13 @@ struct ReaderScreen: View {
 
     @State private var site: WebPage?
     @State private var failed = false
+    /// A photo fills the screen: nothing of the app over it, and a swipe goes to the next photo.
+    @State private var showsPhoto = false
     @State private var page = ReaderPageHandle()
 
     var body: some View {
         ReaderWebView(url: url, baseURL: baseURL, page: page, revision: revision, onChanged: onChanged, onSessionEnded: onSessionEnded,
-                      onOpen: open, onFailed: { failed = true })
+                      onOpen: open, onFailed: { failed = true }, onFullscreen: { showsPhoto = $0 })
             // Up under the buttons, so a picture starts at the very top.
             .ignoresSafeArea()
             .overlay {
@@ -44,6 +46,9 @@ struct ReaderScreen: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbar(showsPhoto ? .hidden : .visible, for: .navigationBar)
+            .statusBarHidden(showsPhoto)
+            .background { BackSwipeLock(isLocked: showsPhoto) }
             // One capsule of buttons, as in a newspaper app.
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -94,6 +99,7 @@ private struct ReaderWebView: UIViewRepresentable {
     let onSessionEnded: () -> Void
     let onOpen: (URL) -> Void
     let onFailed: () -> Void
+    let onFullscreen: (Bool) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -142,6 +148,15 @@ private struct ReaderWebView: UIViewRepresentable {
             }
         }
 
+        /// A page that is loaded again, or is gone, has no photo open; without this the buttons would stay away.
+        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+            parent.onFullscreen(false)
+        }
+
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            parent.onFullscreen(false)
+        }
+
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             guard let target = position else { return }
             Task {
@@ -156,6 +171,8 @@ private struct ReaderWebView: UIViewRepresentable {
                 if let settings = body?["settings"], let data = try? JSONSerialization.data(withJSONObject: settings) {
                     UserDefaults.standard.set(String(decoding: data, as: UTF8.self), forKey: ReaderPrefs.key)
                 }
+            } else if body?["type"] as? String == "fullscreen" {
+                parent.onFullscreen(body?["open"] as? Bool == true)
             } else if body?["type"] as? String == "unauthorized" {
                 parent.onSessionEnded()
             } else {
